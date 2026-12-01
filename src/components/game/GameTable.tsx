@@ -1,9 +1,10 @@
 import { useEffect, useCallback, useState, useRef } from 'react';
 import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useGameStore, playDealerSteps } from '../../store/gameStore';
-import { calculatePayout } from '../../engine/payout';
+import { useGameStore } from '../../store/gameStore';
 import { useCountStore } from '../../store/countStore';
+import { useDealerPlay } from '../../hooks/useDealerPlay';
+import { useNaturalReveal } from '../../hooks/useNaturalReveal';
 import { computeTrueCount } from '../../engine/counting';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useStatsStore } from '../../store/statsStore';
@@ -134,62 +135,7 @@ export default function GameTable({ onBackToMenu }: GameTableProps) {
     });
   }, [splitHandCount, game.phase]);
 
-  // Dealer play — with suspense: lock-in pause → reveal → escalating draws → settle
-  useEffect(() => {
-    if (game.phase === 'dealer_turn') {
-      const steps = playDealerSteps(game);
-      const timers: ReturnType<typeof setTimeout>[] = [];
-
-      // Lock-in pause before dealer starts (500ms breath)
-      const LOCK_IN_PAUSE = 350;
-      // Delay before hole card flip after lock-in
-      const REVEAL_DELAY = 150;
-      // Base draw interval, escalates per card
-      const BASE_DRAW = 550;
-      const DRAW_ESCALATION = 80;
-      const MAX_DRAW = 800;
-      const SETTLE_DELAY = 450;
-
-      let delay = LOCK_IN_PAUSE + REVEAL_DELAY;
-
-      // Start dealer suspense visuals after lock-in pause
-      timers.push(setTimeout(() => {
-        setDealerSuspense(true);
-      }, LOCK_IN_PAUSE));
-
-      steps.forEach((step, i) => {
-        const isLast = i === steps.length - 1;
-
-        timers.push(setTimeout(() => {
-          useGameStore.setState(step.state);
-          if (step.countCards.length > 0) {
-            useCountStore.getState().updateCount(step.countCards);
-          }
-          if (!isLast) playCardSlide();
-
-          // Stop tension and resolve on final step
-          if (isLast) {
-            setDealerSuspense(false);
-          }
-        }, delay));
-
-        if (!isLast) {
-          if (i === 0) {
-            delay += BASE_DRAW;
-          } else if (i === steps.length - 2) {
-            delay += SETTLE_DELAY;
-          } else {
-            const drawTime = Math.min(BASE_DRAW + i * DRAW_ESCALATION, MAX_DRAW);
-            delay += drawTime;
-          }
-        }
-      });
-
-      return () => {
-        timers.forEach(clearTimeout);
-      };
-    }
-  }, [game.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  useDealerPlay(game.phase, setDealerSuspense);
 
   // Stats + sound on complete
   useEffect(() => {
@@ -243,60 +189,7 @@ export default function GameTable({ onBackToMenu }: GameTableProps) {
     if (game.phase === 'dealer_turn') playLockIn();
   }, [game.phase]);
 
-  // Dramatic natural reveal — cards deal normally, then hole card flips, then settle
-  useEffect(() => {
-    if (game.phase !== 'dealing' || !game.pendingNatural) return;
-
-    const { dealerHasNatural, playerHasNatural } = game.pendingNatural;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-
-    // Step 1: Wait for deal animation to land, then reveal hole card
-    timers.push(setTimeout(() => {
-      const s = useGameStore.getState();
-      const revealedCards = s.dealerHand.cards.map(c => ({ ...c, faceUp: true }));
-      useGameStore.setState({
-        dealerHoleCardRevealed: true,
-        dealerHand: { ...s.dealerHand, cards: revealedCards },
-      });
-      // Count the hole card
-      useCountStore.getState().updateCount([s.dealerHand.cards[0]]);
-    }, 1200));
-
-    // Step 2: Settle the hand after the flip animation plays
-    timers.push(setTimeout(() => {
-      const s = useGameStore.getState();
-
-      let result: 'blackjack' | 'push' | 'lose';
-      if (playerHasNatural && dealerHasNatural) {
-        result = 'push';
-      } else if (playerHasNatural) {
-        result = 'blackjack';
-      } else {
-        result = 'lose';
-      }
-
-      const settledPlayer = {
-        ...s.playerHands[0],
-        isComplete: true,
-        result,
-      };
-      const settledDealer = { ...s.dealerHand, isComplete: true };
-      const payout = calculatePayout(settledPlayer);
-
-      useGameStore.setState({
-        playerHands: [settledPlayer],
-        dealerHand: settledDealer,
-        balance: s.balance + settledPlayer.bet + payout,
-        phase: 'complete',
-        pendingNatural: null,
-        message: result === 'blackjack' ? 'Blackjack! You win!' :
-                 result === 'push' ? 'Push — both have Blackjack' :
-                 'Dealer has Blackjack',
-      });
-    }, 2000));
-
-    return () => timers.forEach(clearTimeout);
-  }, [game.phase, game.pendingNatural]);
+  useNaturalReveal(game.phase, game.pendingNatural);
 
   // Reads live store state (not this render's snapshot) so keyboard shortcuts, which
   // can fire between renders, always grade against the current hand and true count.
