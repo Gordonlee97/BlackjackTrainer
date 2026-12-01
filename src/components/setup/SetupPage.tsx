@@ -1,4 +1,5 @@
 import { useSettingsStore } from '../../store/settingsStore';
+import { deckCountChange, deviationsChange, deviationsPracticeChange, showCountChange } from '../../store/ruleChanges';
 import CustomSelect from '../shared/CustomSelect';
 import type { RuleSet } from '../../strategy/types';
 
@@ -57,11 +58,7 @@ export default function SetupPage({ onStart }: SetupPageProps) {
                       { value: '8', label: '8 Decks' },
                     ]
               }
-              onChange={(v) => {
-                const updates: Partial<RuleSet> = { numDecks: Number(v) as RuleSet['numDecks'] };
-                if (Number(v) < 4) updates.useDeviations = false;
-                setRules(updates);
-              }}
+              onChange={(v) => setRules(deckCountChange(Number(v) as RuleSet['numDecks']))}
             />
             <SelectRow
               label="Dealer Soft 17"
@@ -104,28 +101,13 @@ export default function SetupPage({ onStart }: SetupPageProps) {
               checked={rules.useDeviations}
               disabled={rules.deviationsPracticeMode}
               disabledTitle="Required for deviations practice"
-              onChange={(v) => {
-                const updates: Partial<RuleSet> = { useDeviations: v };
-                if (v) {
-                  if (rules.showCount === 'off') updates.showCount = 'always';
-                  if (rules.numDecks < 4) updates.numDecks = 6;
-                }
-                setRules(updates);
-              }}
+              onChange={(v) => setRules(deviationsChange(v, rules))}
             />
             <ToggleRow
               label="Deviations Practice"
               subtext="Pre-selected hands with fabricated counts. Drills deviation recognition and bet spread together."
               checked={rules.deviationsPracticeMode}
-              onChange={(v) => {
-                const updates: Partial<RuleSet> = { deviationsPracticeMode: v };
-                if (v) {
-                  updates.useDeviations = true;
-                  if (rules.showCount === 'off') updates.showCount = 'always';
-                  if (rules.numDecks < 4) updates.numDecks = 4;
-                }
-                setRules(updates);
-              }}
+              onChange={(v) => setRules(deviationsPracticeChange(v, rules))}
               last={!rules.deviationsPracticeMode}
             />
             {rules.deviationsPracticeMode && (
@@ -156,11 +138,7 @@ export default function SetupPage({ onStart }: SetupPageProps) {
                       { value: 'hover',  label: 'Hover to Reveal' },
                     ]
               }
-              onChange={(v) => {
-                const updates: Partial<RuleSet> = { showCount: v as RuleSet['showCount'] };
-                if (v === 'off') updates.useDeviations = false;
-                setRules(updates);
-              }}
+              onChange={(v) => setRules(showCountChange(v as RuleSet['showCount']))}
             />
             <SliderRow label="Sound Volume" value={rules.soundVolume} onChange={(v) => setRules({ soundVolume: v })} last />
           </Section>

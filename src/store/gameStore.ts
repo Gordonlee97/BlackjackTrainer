@@ -155,7 +155,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (!rules || currentBet > balance) return;
 
     let shoe = state.shoe;
-    const shoeSize = state.shoeSize;
+    // A fresh shoe takes its size from the current rules; the deck count may have changed
+    // mid-game, and a drill shoe is shorter than a full one.
+    let shoeSize = state.shoeSize;
+    const freshShoe = () => {
+      shoeSize = rules.numDecks * 52;
+      useCountStore.getState().resetCount();
+      return createShoe(rules.numDecks);
+    };
 
     const preDealCardsDealt = state.shoeSize - state.shoe.length;
     const preDealTC = computeTrueCount(
@@ -167,8 +174,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     // Check if reshuffle needed
     if (!rules.deviationsPracticeMode && needsReshuffle(shoe, shoeSize)) {
-      shoe = createShoe(rules.numDecks);
-      useCountStore.getState().resetCount();
+      shoe = freshShoe();
     }
 
     let { playerCards, dealerCards, shoe: dealtShoe } = dealInitialCards(shoe);
@@ -177,8 +183,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     // Drill mode uses a seeded shoe and must never be filtered or reshuffled.
     if (!rules.deviationsPracticeMode) {
       for (let attempt = 0; attempt < MAX_PRACTICE_REDEALS && shouldFilterHand(playerCards, rules.practiceMode); attempt++) {
-        shoe = createShoe(rules.numDecks);
-        useCountStore.getState().resetCount();
+        shoe = freshShoe();
         ({ playerCards, dealerCards, shoe: dealtShoe } = dealInitialCards(shoe));
       }
     }
@@ -212,6 +217,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     set({
       shoe,
+      shoeSize,
       dealerHand,
       playerHands: [playerHand],
       activeHandIndex: 0,
