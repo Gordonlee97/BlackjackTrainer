@@ -111,6 +111,23 @@ describe('generateTargetCount', () => {
       expect(r.targetDecksRem).toBeLessThan(6);
     }
   });
+
+  // With half a deck left, TC -1 needs RC in (-1, -0.5]: no integer fits, so a borderline
+  // target there must not fall back to an RC that misses the threshold.
+  it('meets the threshold for every TC-based deviation at every shoe size', () => {
+    const tcDeviations = [...H17_DEVIATIONS, ...S17_DEVIATIONS].filter(d => !d.usesRunningCount);
+    for (const numDecks of [4, 6, 8]) {
+      for (const dev of tcDeviations) {
+        for (let i = 0; i < 300; i++) {
+          const r = generateTargetCount(dev, numDecks);
+          const tc = Math.trunc(r.targetRC / r.targetDecksRem);
+          const label = `${dev.handType} ${dev.playerTotal} vs ${dev.dealerUp} ${dev.direction} ${dev.threshold}: RC ${r.targetRC} / ${r.targetDecksRem} decks = TC ${tc}`;
+          if (dev.direction === 'gte') expect(tc, label).toBeGreaterThanOrEqual(dev.threshold);
+          else expect(tc, label).toBeLessThanOrEqual(dev.threshold);
+        }
+      }
+    }
+  });
 });
 
 import { buildForcedDeal } from '../deviationDrill';

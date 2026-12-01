@@ -4,7 +4,7 @@ import { getDeviations } from './deviations';
 import type { Card, Rank, Suit } from '../engine/types';
 import { ALL_RANKS, ALL_SUITS } from '../engine/types';
 import { createDeck, shuffle } from '../engine/shoe';
-import { hiLoValue } from '../engine/counting';
+import { computeTrueCount, hiLoValue } from '../engine/counting';
 import { isBlackjack } from '../engine/hand';
 
 const SURRENDER_ACTIONS = new Set<ChartAction>(['Rh', 'Rs', 'Rp']);
@@ -56,35 +56,46 @@ function pickDecksRem(numDecks: number): number {
  * works out to given a realistic decksRemaining.
  */
 export function generateTargetCount(dev: Deviation, numDecks: number): TargetCount {
-  const decksRem = pickDecksRem(numDecks);
-
   if (dev.usesRunningCount) {
     const mag = randInt(1, 4);
     const targetRC = dev.direction === 'gte' ? mag : -mag;
-    return { targetRC, targetDecksRem: decksRem };
+    return { targetRC, targetDecksRem: pickDecksRem(numDecks) };
   }
 
-  const borderline = Math.random() < 0.4;
-  const overshoot = borderline ? 0 : randInt(1, 3);
-  const desiredTC = dev.direction === 'gte'
-    ? dev.threshold + overshoot
-    : dev.threshold - overshoot;
+  // Some (TC, decks remaining) pairs have no integer RC — e.g. TC -1 at half a deck — and
+  // the closest RC then misses the threshold. Check each candidate and draw again if it does.
+  for (let attempt = 0; attempt < MAX_TARGET_ATTEMPTS; attempt++) {
+    const decksRem = pickDecksRem(numDecks);
+    const targetRC = pickRCNearTC(pickDesiredTC(dev), decksRem);
+    const tc = computeTrueCount(targetRC, decksRem * 52, 0);
+    const meetsThreshold = dev.direction === 'gte' ? tc >= dev.threshold : tc <= dev.threshold;
+    if (meetsThreshold) return { targetRC, targetDecksRem: decksRem };
+  }
+  throw new Error('deviationDrill.generateTargetCount: no count found that meets the threshold');
+}
 
-  let targetRC: number;
+const MAX_TARGET_ATTEMPTS = 50;
+
+/** ~40% land exactly on the threshold (borderline); the rest overshoot by 1-3 in the triggering direction. */
+function pickDesiredTC(dev: Deviation): number {
+  const overshoot = Math.random() < 0.4 ? 0 : randInt(1, 3);
+  return dev.direction === 'gte' ? dev.threshold + overshoot : dev.threshold - overshoot;
+}
+
+/** A running count whose truncated TC is `desiredTC` when such a count exists, else the nearest one. */
+function pickRCNearTC(desiredTC: number, decksRem: number): number {
   if (desiredTC > 0) {
     const lo = Math.ceil(desiredTC * decksRem);
     const hi = Math.ceil((desiredTC + 1) * decksRem) - 1;
-    targetRC = randInt(lo, Math.max(lo, hi));
-  } else if (desiredTC < 0) {
+    return randInt(lo, Math.max(lo, hi));
+  }
+  if (desiredTC < 0) {
     const hi = Math.floor(desiredTC * decksRem);
     const lo = Math.floor((desiredTC - 1) * decksRem) + 1;
-    targetRC = randInt(Math.min(lo, hi), hi);
-  } else {
-    const range = Math.floor(decksRem);
-    targetRC = randInt(-range, range);
+    return randInt(Math.min(lo, hi), hi);
   }
-
-  return { targetRC, targetDecksRem: decksRem };
+  const range = Math.floor(decksRem);
+  return randInt(-range, range);
 }
 
 export interface ForcedDeal {
