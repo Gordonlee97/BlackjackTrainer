@@ -10,6 +10,7 @@ import { useStatsStore } from '../../store/statsStore';
 import type { StrategyAdvice } from '../../strategy/advisor';
 import { getCorrectAction } from '../../strategy/advisor';
 import { buildStrategy } from '../../strategy/charts';
+import { decisionKey } from '../../strategy/decisionKey';
 import type { FinalAction, FullStrategy } from '../../strategy/types';
 import type { GamePhase, HandState } from '../../engine/types';
 import { playWin, playBlackjack, playLose, playPush, playCardSlide, playButtonPress, playNextHand, playLockIn, playSweep, playDealButton, setMasterVolume } from '../../engine/sounds';
@@ -323,11 +324,11 @@ export default function GameTable({ onBackToMenu }: GameTableProps) {
 
     const isCorrect = advice.correctAction === action;
     // Only record stats once per decision point — skip duplicate wrong attempts via "Try Again"
-    const decisionKey = `${s.activeHandIndex}-${s.getActiveHand()?.cards.length}`;
-    const alreadyRecorded = recordedDecisionRef.current === decisionKey;
+    const key = decisionKey(s.playerHands, s.activeHandIndex);
+    const alreadyRecorded = recordedDecisionRef.current === key;
     if (!alreadyRecorded) {
       recordDecision(isCorrect);
-      if (!isCorrect) recordedDecisionRef.current = decisionKey;
+      if (!isCorrect) recordedDecisionRef.current = key;
     }
 
     if (isCorrect) {
