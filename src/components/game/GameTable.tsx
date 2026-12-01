@@ -33,6 +33,7 @@ interface GameTableProps {
 }
 
 const SPLIT_DEAL_INTERVAL = 600;
+const SWEEP_DURATION = 600;
 
 function isAwaitingSplitCard(hand: HandState): boolean {
   return hand.isSplit && hand.cards.length === 1;
@@ -251,15 +252,22 @@ export default function GameTable({ onBackToMenu }: GameTableProps) {
     s.deal();
   }, []);
 
+  // The sweep finishes on a timer; cancel it if the table closes mid-sweep (e.g. back to menu)
+  const sweepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (sweepTimerRef.current) clearTimeout(sweepTimerRef.current);
+  }, []);
+
   const handleNextHand = useCallback(() => {
     if (sweepingCards) return; // ignore repeats during the sweep
     playSweep();
     setSweepingCards(true);
-    setTimeout(() => {
+    sweepTimerRef.current = setTimeout(() => {
+      sweepTimerRef.current = null;
       useGameStore.getState().newHand();
       setSweepingCards(false);
       playNextHand();
-    }, 600);
+    }, SWEEP_DURATION);
   }, [sweepingCards]);
 
   // Keyboard shortcuts
