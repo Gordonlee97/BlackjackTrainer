@@ -119,6 +119,8 @@
 
   /* ── Payout text ── */
   --payout-font: clamp(28px, 3.2vw, 44px);
+  /* How far the floating payout text rises — plain px, Framer Motion reads it as a keyframe */
+  --payout-rise: -70px;
 
   /* ── Badge (result & hand total) ── */
   --badge-padding: clamp(6px, min(0.9vw, 1vh), 12px) clamp(14px, min(2.2vw, 2.5vh), 32px);
@@ -366,20 +368,30 @@ input[type="range"]::-moz-range-thumb {
     /* Chip row and Deal / Add Funds row keep a side gutter */
     --chip-btn-size: clamp(52px, 15vw, 76px);
     --cta-padding-x: 32px;
+
+    /* Short rise that stays over the player's own cards */
+    --payout-rise: -28px;
   }
 
   .action-buttons {
     gap: 8px;
   }
 
-  /* Payout text — above the cards, centered without transform
-     (Framer Motion overrides transform, so use left/right stretch + text-align) */
+  /* Payout text — over the player's cards, centered without transform
+     (Framer Motion overrides transform, so stretch left/right and use auto margins).
+     Above the cards it ran into the dealer's hand on short phones. The dark pill
+     keeps it readable over white card faces (yellow on white is only 1.5:1). */
   .payout-text {
     left: 0 !important;
     right: 0 !important;
-    top: auto !important;
-    bottom: calc(100% + 12px) !important;
-    text-align: center;
+    top: 50% !important;
+    bottom: auto !important;
+    width: fit-content;
+    margin: calc(-0.6em - 10px) auto 0;
+    padding: 10px 28px;
+    line-height: 1.2;
+    border-radius: 9999px;
+    background: rgba(10, 20, 15, 0.85);
   }
 
   /* Top bar — icon-only buttons with a 44px tap target; stats are too wide */

@@ -104,7 +104,7 @@ export default function PlayerHand({ hand, isActive, handIndex, totalHands, show
           <motion.span
             key={`payout-${hand.result}-${hand.cards.length}`}
             initial={{ opacity: 0, y: 0, scale: 0.5 }}
-            animate={{ opacity: [0, 1, 1, 0], y: -70, scale: [0.5, 1.15, 1.1, 0.85] }}
+            animate={{ opacity: [0, 1, 1, 0], y: 'var(--payout-rise)', scale: [0.5, 1.15, 1.1, 0.85] }}
             transition={{
               delay: handIndex * 0.3,
               y: { duration: 2.5, ease: 'linear', delay: handIndex * 0.3 },
