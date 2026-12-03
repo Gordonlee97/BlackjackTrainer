@@ -37,7 +37,7 @@ npm run lint       # Run ESLint
 
 ### Tech Stack
 
-React, TypeScript, Vite, Tailwind CSS, Framer Motion, Zustand
+React, TypeScript, Vite, Tailwind CSS, Framer Motion, ui-sdk, Lucide icons, Zustand
 
 ## License
 

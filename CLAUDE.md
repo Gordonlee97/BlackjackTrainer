@@ -6,7 +6,7 @@ Blackjack Trainer — browser-based app for practicing perfect basic strategy. R
 
 ## Tech Stack
 
-React 19, TypeScript 5.9, Vite 8, Tailwind CSS v4, Framer Motion, Zustand (game/settings/stats stores), ESLint, localStorage persistence.
+React 19, TypeScript 5.9, Vite 8, Tailwind CSS v4, Framer Motion, ui-sdk (`@ui-sdk/react`, beta, pinned exact; docs in `node_modules/@ui-sdk/react/docs/`), lucide-react icons, self-hosted Outfit + Fraunces fonts, Zustand (game/settings/stats stores), ESLint, localStorage persistence.
 
 ## Commands
 
@@ -22,12 +22,12 @@ npm test           # Vitest unit tests (engine, strategy, store)
 - `src/engine/` — Pure game logic (no React): types, shoe, hand eval, payout, sounds, counting
 - `src/strategy/` — Strategy engine (no React): charts (base + overrides), advisor, explanations, types
 - `src/store/` — Zustand: gameStore (state machine + `playDealerSteps`), countStore, settingsStore, statsStore
-- `src/components/game/` — GameTable (orchestrator), Card, DealerHand, PlayerHand, ActionButtons, BetControls, RunningCount, SettingsModal
+- `src/components/game/` — GameTable (orchestrator), Card, CardFace, Chip, TablePrint, DealerHand, PlayerHand, ActionButtons, BetControls, RunningCount, SettingsModal
 - `src/components/feedback/` — StrategyModal, StrategyChartModal, StatsPanel, BetSpreadFeedback
 - `src/components/setup/` — SetupPage
-- `src/components/shared/` — `Modal` (shell: backdrop, panel, 150ms motion, Escape, `role=dialog`) + `ModalCloseButton`, CustomSelect
-- `src/hooks/` — Custom hooks: `useAnimatedNumber` (rAF number tween)
-- `src/index.css` — Design tokens (~30 CSS custom properties), keyframe animations
+- `src/components/shared/` — `Modal` (ui-sdk Dialog shell) + `ModalHeader`/`ModalCloseButton`, `RuleSettings` (the form shared by SetupPage and SettingsModal)
+- `src/hooks/` — Custom hooks: `useAnimatedNumber` (rAF number tween), `useDealerPlay`, `useNaturalReveal`
+- `src/index.css` — Design tokens, felt background, responsive blocks; component styles in `src/styles/controls.css` (buttons, modals, forms, setup) and `src/styles/table.css` (cards, table, chips, chart). Style ui-sdk parts from `data-*` state attributes
 
 ## Architecture
 
