@@ -6,7 +6,6 @@ import { DEFAULT_RULES } from '../strategy/types';
 interface SettingsState {
   rules: RuleSet;
   setRules: (rules: Partial<RuleSet>) => void;
-  resetRules: () => void;
 }
 
 const isBoolean = (v: unknown) => typeof v === 'boolean';
@@ -63,7 +62,6 @@ export const useSettingsStore = create<SettingsState>()(
       rules: DEFAULT_RULES,
       setRules: (partial) =>
         set((state) => ({ rules: enforceRuleInvariants({ ...state.rules, ...partial }) })),
-      resetRules: () => set({ rules: DEFAULT_RULES }),
     }),
     { name: 'blackjack-settings', merge: mergePersistedSettings }
   )
