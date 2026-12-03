@@ -1,6 +1,9 @@
 import { useEffect, useCallback, useState, useRef } from 'react';
+import type { CSSProperties } from 'react';
 import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Meter, MeterIndicator, MeterTrack } from '@ui-sdk/react/meter';
+import { Check, Settings, Table2 } from 'lucide-react';
 import { useGameStore } from '../../store/gameStore';
 import { useCountStore } from '../../store/countStore';
 import { useDealerPlay } from '../../hooks/useDealerPlay';
@@ -18,7 +21,8 @@ import { playWin, playBlackjack, playLose, playPush, playCardSlide, playButtonPr
 import DealerHand from './DealerHand';
 import PlayerHand from './PlayerHand';
 import ActionButtons from './ActionButtons';
-import BetControls from './BetControls';
+import BetControls, { BetSpot } from './BetControls';
+import TablePrint from './TablePrint';
 import StatsPanel from '../feedback/StatsPanel';
 import StrategyModal from '../feedback/StrategyModal';
 import StrategyChartModal from '../feedback/StrategyChartModal';
@@ -301,145 +305,83 @@ export default function GameTable({ onBackToMenu }: GameTableProps) {
   const handleModalClose = () => {
     if (pendingAction) pendingAction();
     else setActionResetKey(k => k + 1); // Block mode: reset button hover states
-    setModalOpen(false); setModalData(null); setPendingAction(null); setPendingWrongAction(null);
+    setModalOpen(false); setPendingAction(null); setPendingWrongAction(null);
   };
   const handleForceCorrect = () => { handleModalClose(); };
   const handlePlayAnyways = () => {
     if (pendingWrongAction) pendingWrongAction();
     setActionResetKey(k => k + 1);
-    setModalOpen(false); setModalData(null); setPendingAction(null); setPendingWrongAction(null);
+    setModalOpen(false); setPendingAction(null); setPendingWrongAction(null);
   };
 
   const shoePercent = game.shoeSize > 0 ? (game.shoe.length / game.shoeSize) * 100 : 0;
+  const countMode = rules.showCount === 'off' ? null : rules.showCount;
+  const showBetSpot = game.phase === 'betting' && game.playerHands.every(h => h.cards.length === 0);
 
   return (
-    <div
-      className="h-screen flex flex-col overflow-hidden select-none"
-      style={{
-        background: 'radial-gradient(ellipse 140% 120% at 50% 30%, #1d7a40 0%, #125929 45%, #071a0e 100%)',
-      }}
-    >
-      {/* ══ TOP BAR ══ */}
-      <div
-        className="shrink-0 flex items-center justify-between relative overflow-hidden"
-        style={{ background: 'var(--surface-dark)', borderBottom: '1px solid var(--border-subtle)', padding: '0 var(--space-lg)', height: 'var(--topbar-h)' }}
-      >
-        {/* Left: Settings + Charts */}
-        <div className="flex items-center gap-3 shrink-0">
-          <motion.button
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={() => setSettingsOpen(true)}
-            aria-label="Settings"
-            className="topbar-btn flex items-center gap-3 text-white/60 hover:text-white/90 transition-colors text-base font-semibold tracking-wide rounded-full"
-            style={{
-              padding: 'var(--space-sm) var(--space-lg)',
-              background: 'var(--surface-glass)',
-              border: '1px solid var(--border-light)',
-            }}
-          >
-            <span className="leading-none" style={{ fontSize: 'var(--text-lg)' }}>⚙</span>
+    <div className="screen felt table-screen">
+      <header className="topbar">
+        <div className="topbar-actions">
+          <button type="button" className="btn topbar-btn" onClick={() => setSettingsOpen(true)} aria-label="Settings">
+            <Settings aria-hidden="true" />
             <span className="topbar-btn-label">Settings</span>
-          </motion.button>
-
-          <motion.button
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={() => setChartOpen(true)}
-            aria-label="Strategy charts"
-            className="topbar-btn flex items-center gap-3 text-white/60 hover:text-white/90 transition-colors text-base font-semibold tracking-wide rounded-full"
-            style={{
-              padding: 'var(--space-sm) var(--space-lg)',
-              background: 'var(--surface-glass)',
-              border: '1px solid var(--border-light)',
-            }}
-          >
-            <span className="leading-none" style={{ fontSize: 'var(--text-lg)' }}>♠</span>
+          </button>
+          <button type="button" className="btn topbar-btn" onClick={() => setChartOpen(true)} aria-label="Strategy charts">
+            <Table2 aria-hidden="true" />
             <span className="topbar-btn-label">Charts</span>
-          </motion.button>
-
+          </button>
         </div>
 
-        <div className="topbar-stats absolute left-1/2 top-1/2" style={{ transform: 'translate(-50%, -50%)' }}>
+        <div className="topbar-center topbar-stats">
           <StatsPanel />
         </div>
 
         {/* Phone only (see index.css): the count moves here so it doesn't cover the dealer's hand */}
-        {rules.showCount !== 'off' && (
-          <div className="topbar-count absolute left-1/2 top-1/2" style={{ transform: 'translate(-50%, -50%)' }}>
-            <RunningCount compact mode={rules.showCount as 'always' | 'hover'} trueCount={currentTrueCount} />
+        {countMode && (
+          <div className="topbar-center topbar-count">
+            <RunningCount compact mode={countMode} trueCount={currentTrueCount} />
           </div>
         )}
 
-        {/* Right: Balance */}
-        <div className="flex items-center shrink-0">
-          <div className="text-right">
-            <span className="text-xs text-white/35 tracking-widest uppercase block leading-none mb-2">Balance</span>
-            <span className="font-black text-yellow-400 leading-none whitespace-nowrap" style={{ fontSize: 'var(--text-3xl)' }}>${animatedBalance.toLocaleString()}</span>
-          </div>
+        <div className="balance">
+          <span className="balance-label">Balance</span>
+          <span className="balance-value">${animatedBalance.toLocaleString()}</span>
         </div>
-      </div>
+      </header>
 
-      {/* ══ DEALER ZONE ══ */}
-      <div className="dealer-zone flex-[3.75] flex flex-col items-center justify-center min-h-0 relative">
-        {rules.showCount !== 'off' && (
-          <div className="table-count absolute top-4 left-6 z-10">
-            <RunningCount mode={rules.showCount as 'always' | 'hover'} trueCount={currentTrueCount} />
+      <div className="dealer-zone">
+        {countMode && (
+          <div className="table-count">
+            <RunningCount mode={countMode} trueCount={currentTrueCount} />
           </div>
         )}
-        {/* Shoe bar — top right of game area */}
-        <div className="absolute top-4 right-6 z-10 flex items-center gap-3" title="Cards left in the shoe">
-          <span className="text-white/35 uppercase tracking-widest leading-none" style={{ fontSize: 'var(--text-xs)', fontWeight: 700 }}>Shoe</span>
-          <div
-            className="relative bg-black/30 rounded-full overflow-hidden"
-            role="progressbar"
-            aria-label="Cards left in the shoe"
-            aria-valuenow={Math.round(shoePercent)}
-            aria-valuemin={0}
-            aria-valuemax={100} style={{ width: `clamp(${100 + rules.numDecks * 8}px, ${12 + rules.numDecks}vw, ${200 + rules.numDecks * 12}px)`, height: '18px' }}>
-            <motion.div
-              className="h-full rounded-full"
-              animate={{ width: `${shoePercent}%` }}
-              transition={{ duration: 0.7, ease: 'easeOut' }}
-              style={{
-                background: shoePercent > 25 ? 'rgba(250,204,21,0.65)' : 'rgba(239,68,68,0.75)',
-              }}
-            />
-            {Array.from({ length: rules.numDecks - 1 }).map((_, i) => (
-              <div
-                key={i}
-                className="absolute top-0 h-full"
-                style={{
-                  left: `${((i + 1) / rules.numDecks) * 100}%`,
-                  width: '1px',
-                  background: 'rgba(0,0,0,0.5)',
-                }}
-              />
-            ))}
-          </div>
-          <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: shoePercent > 25 ? 'rgba(255,255,255,0.30)' : 'rgba(239,68,68,0.7)' }}>{Math.round(shoePercent)}%</span>
+        <div className="shoe" title="Cards left in the shoe">
+          <span className="shoe-label">Shoe</span>
+          <Meter className="shoe-meter" value={Math.round(shoePercent)} aria-label="Cards left in the shoe" data-low={shoePercent <= 25 || undefined}>
+            <MeterTrack className="shoe-track" style={{ '--decks': rules.numDecks } as CSSProperties}>
+              <MeterIndicator className="shoe-fill" />
+            </MeterTrack>
+          </Meter>
+          <span className="shoe-value" data-low={shoePercent <= 25 || undefined}>{Math.round(shoePercent)}%</span>
         </div>
-        <div className="flex flex-col items-center justify-center">
-          <DealerHand
-            hand={game.dealerHand}
-            holeCardRevealed={game.dealerHoleCardRevealed}
-            showHandTotals={rules.showHandTotals}
-            settleBounce={settleBounce}
-            suspense={dealerSuspense}
-            sweeping={sweepingCards}
-          />
-        </div>
+        <DealerHand
+          hand={game.dealerHand}
+          holeCardRevealed={game.dealerHoleCardRevealed}
+          showHandTotals={rules.showHandTotals}
+          settleBounce={settleBounce}
+          suspense={dealerSuspense}
+          sweeping={sweepingCards}
+        />
       </div>
 
-      {/* ══ DIVIDER — fixed height so message pill appearing/disappearing never shifts cards ══ */}
-      <div className="shrink-0 flex items-center gap-6 px-12" style={{ height: 'var(--divider-h)' }}>
-        <div className="flex-1 h-px" style={{ background: 'rgba(255,255,255,0.09)' }} />
+      {/* Fixed height so the message pill appearing and disappearing never shifts cards */}
+      <div className="divider">
         <AnimatePresence mode="wait">
           {game.message && (
             <motion.div
               key={game.message}
-              className="shrink-0 text-base font-semibold text-white/85 whitespace-nowrap rounded-full"
-              style={{ padding: 'var(--space-sm) var(--modal-padding-x)', background: 'var(--surface-dark)', border: '1px solid var(--border-light)' }}
+              className="message"
+              role="status"
               initial={{ opacity: 0, scale: 0.88 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.92 }}
@@ -451,65 +393,51 @@ export default function GameTable({ onBackToMenu }: GameTableProps) {
           {correctFlash && !game.message && (
             <motion.div
               key="correct-flash"
+              className="message message-good"
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
               transition={{ duration: 0.15 }}
-              style={{
-                padding: 'var(--space-sm) var(--space-lg)',
-                borderRadius: 'var(--radius-full)',
-                background: 'rgba(16,185,129,0.15)',
-                border: '1px solid rgba(16,185,129,0.3)',
-                color: '#10b981',
-                fontSize: 'var(--text-sm)',
-                fontWeight: 700,
-              }}
             >
-              ✓ Correct
+              <Check aria-hidden="true" />
+              Correct
             </motion.div>
           )}
         </AnimatePresence>
-        <div className="flex-1 h-px" style={{ background: 'rgba(255,255,255,0.09)' }} />
       </div>
 
-      {/* ══ PLAYER ZONE ══ */}
-      <div className="flex-[6.25] flex flex-col min-h-0">
-        {/* Cards — fills available space, anchored to bottom so height changes grow upward */}
-        <div
-          className="flex-1 flex items-end justify-center min-h-0"
-          style={{ paddingBottom: 'calc(var(--badge-slot-h) + var(--badge-offset-top) + var(--space-sm))' }}
-        >
-          <div className="flex items-start justify-center" style={{ gap: 'var(--gap-cards)' }}>
-            {game.playerHands.map((hand, i) => (
-              <PlayerHand
-                key={i}
-                hand={hand}
-                isActive={i === game.activeHandIndex && game.phase === 'player_turn'}
-                handIndex={i}
-                totalHands={game.playerHands.length}
-                showHandTotals={rules.showHandTotals}
-                settleBounce={settleBounce}
-                lockedIn={lockedIn}
-                resultPayoff={resultPayoff}
-                hideOverlays={sweepingCards}
-              />
-            ))}
-          </div>
+      <div className="player-zone">
+        <TablePrint hitsSoft17={rules.dealerHitsSoft17} covered={!showBetSpot} />
+
+        {/* Cards fill the available space, anchored to the bottom so height changes grow upward */}
+        <div className="player-area">
+          {showBetSpot ? (
+            <BetSpot amount={game.currentBet} />
+          ) : (
+            <div className="player-hands">
+              {game.playerHands.map((hand, i) => (
+                <PlayerHand
+                  key={i}
+                  hand={hand}
+                  isActive={i === game.activeHandIndex && game.phase === 'player_turn'}
+                  handIndex={i}
+                  totalHands={game.playerHands.length}
+                  showHandTotals={rules.showHandTotals}
+                  settleBounce={settleBounce}
+                  lockedIn={lockedIn}
+                  resultPayoff={resultPayoff}
+                  hideOverlays={sweepingCards}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Controls — fixed height, content absolutely positioned so cards never shift */}
-        <div className="shrink-0 relative" style={{ height: 'var(--controls-h)' }}>
+        {/* Fixed height; phase content is absolute so cards never shift */}
+        <div className="controls">
           <AnimatePresence mode="wait">
             {game.phase === 'betting' && (
-              <motion.div
-                key="betting"
-                className="absolute inset-x-0 top-0 bottom-0 flex flex-col items-center justify-end"
-                style={{ paddingBottom: 'var(--space-lg)' }}
-                variants={controlVariants}
-                initial="enter"
-                animate="show"
-                exit="exit"
-              >
+              <motion.div key="betting" className="phase" variants={controlVariants} initial="enter" animate="show" exit="exit">
                 <BetControls
                   currentBet={game.currentBet}
                   balance={game.balance}
@@ -521,15 +449,7 @@ export default function GameTable({ onBackToMenu }: GameTableProps) {
             )}
 
             {game.phase === 'player_turn' && (
-              <motion.div
-                key="player"
-                className="absolute inset-x-0 top-0 bottom-0 flex flex-col items-center justify-end"
-                style={{ paddingBottom: 'var(--space-lg)' }}
-                variants={controlVariants}
-                initial="enter"
-                animate="show"
-                exit="exit"
-              >
+              <motion.div key="player" className="phase" variants={controlVariants} initial="enter" animate="show" exit="exit">
                 <ActionButtons
                   key={actionResetKey}
                   onHit={() => handlePlayerAction('HIT')}
@@ -547,80 +467,39 @@ export default function GameTable({ onBackToMenu }: GameTableProps) {
             )}
 
             {game.phase === 'dealer_turn' && (
-              <motion.div
-                key="dealer"
-                className="absolute inset-x-0 top-0 bottom-0 flex flex-col items-center justify-end gap-3"
-                style={{ paddingBottom: 'var(--space-lg)' }}
-                variants={controlVariants}
-                initial="enter"
-                animate="show"
-                exit="exit"
-              >
-                <motion.span
-                  className="text-white/50 text-base font-semibold tracking-widest uppercase"
-                  animate={{ opacity: [0.35, 0.8, 0.35] }}
-                  transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-                >
+              <motion.div key="dealer" className="phase" variants={controlVariants} initial="enter" animate="show" exit="exit">
+                <p className="dealer-playing">
                   Dealer playing…
-                </motion.span>
-                <div className="flex gap-1.5">
-                  {[0, 1, 2].map((i) => (
-                    <motion.div
-                      key={i}
-                      className="w-1.5 h-1.5 bg-white/30 rounded-full"
-                      animate={{ opacity: [0.3, 1, 0.3] }}
-                      transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2, ease: 'easeInOut' }}
-                    />
-                  ))}
-                </div>
+                  <span className="dots" aria-hidden="true"><i /><i /><i /></span>
+                </p>
               </motion.div>
             )}
 
             {game.phase === 'complete' && (
-              <motion.div
-                key="complete"
-                className="absolute inset-x-0 top-0 bottom-0 flex flex-col items-center justify-end"
-                style={{ paddingBottom: 'var(--space-lg)' }}
-                variants={controlVariants}
-                initial="enter"
-                animate="show"
-                exit="exit"
-              >
+              <motion.div key="complete" className="phase" variants={controlVariants} initial="enter" animate="show" exit="exit">
                 {rules?.deviationsPracticeMode && game.betSnapshotTC !== null && (() => {
                   const cardsDealt = game.shoeSize - game.shoe.length;
                   const decisionTC = computeTrueCount(runningCount, game.shoeSize, cardsDealt);
                   const betAmount = game.playerHands[0]?.bet ?? 0;
                   const evaluation = evaluateBet(betAmount, rules.betUnit, game.betSnapshotTC);
                   return (
-                    <div style={{ marginBottom: 'var(--space-md)' }}>
-                      <BetSpreadFeedback
-                        betTimeTC={game.betSnapshotTC}
-                        decisionTC={decisionTC !== game.betSnapshotTC ? decisionTC : null}
-                        evaluation={evaluation}
-                      />
-                    </div>
+                    <BetSpreadFeedback
+                      betTimeTC={game.betSnapshotTC}
+                      decisionTC={decisionTC !== game.betSnapshotTC ? decisionTC : null}
+                      evaluation={evaluation}
+                    />
                   );
                 })()}
-                <motion.button
-                  whileHover={{ scale: 1.04, y: -3 }}
-                  whileTap={{ scale: 0.96 }}
-                  onClick={handleNextHand}
-                  className="btn-cta font-black uppercase tracking-widest cta-pulse"
-                  style={{
-                    padding: 'var(--cta-padding-y) var(--cta-padding-x)',
-                    fontSize: 'var(--text-xl)',
-                    borderRadius: 'var(--cta-radius)',
-                  }}
-                >
-                  Next Hand
-                </motion.button>
+                <div className="deal-row">
+                  <button type="button" className="btn-cta cta-pulse" onClick={handleNextHand}>Next Hand</button>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
       </div>
 
-      {/* ══ STRATEGY MODAL ══ */}
+      {/* Strategy modal */}
       {modalData && (
         <StrategyModal
           isOpen={modalOpen}
@@ -640,21 +519,21 @@ export default function GameTable({ onBackToMenu }: GameTableProps) {
         />
       )}
 
-      {/* ══ CHART MODAL ══ */}
+      {/* Chart modal */}
       <StrategyChartModal
         isOpen={chartOpen}
         onClose={() => setChartOpen(false)}
         rules={rules}
       />
 
-      {/* ══ SETTINGS MODAL ══ */}
+      {/* Settings modal */}
       <SettingsModal
         isOpen={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         onBackToMenu={onBackToMenu}
       />
 
-      {/* ══ REBUY MODAL ══ */}
+      {/* Rebuy modal */}
       <RebuyModal
         isOpen={rebuyOpen}
         onRebuy={(amount) => { game.rebuy(amount); setRebuyOpen(false); }}
@@ -662,16 +541,7 @@ export default function GameTable({ onBackToMenu }: GameTableProps) {
         onBackToMenu={onBackToMenu}
       />
 
-      {/* ══ GOLD VIGNETTE — blackjack celebration flash ══ */}
-      {goldVignette && (
-        <div
-          className="fixed inset-0 pointer-events-none gold-vignette"
-          style={{
-            background: 'radial-gradient(ellipse at center, transparent 50%, rgba(250,204,21,0.15) 100%)',
-            zIndex: 100,
-          }}
-        />
-      )}
+      {goldVignette && <div className="gold-vignette" aria-hidden="true" />}
     </div>
   );
 }

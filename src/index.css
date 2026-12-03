@@ -1,32 +1,38 @@
+@layer ui-sdk;
 @import "tailwindcss";
+@import "./styles/controls.css";
+@import "./styles/table.css";
 
 :root {
-  /* ── Colors (existing) ── */
-  --felt-green: #1a6b37;
-  --felt-dark: #0a2e14;
-  --card-white: #fafaf8;
-  --gold: #facc15;
-  --chip-red: #991b1b;
-  --chip-green: #166534;
-  --chip-black: #1e293b;
-  --chip-purple: #581c87;
+  color-scheme: dark;
 
-  /* ── Borders (existing) ── */
-  --border-subtle: rgba(255, 255, 255, 0.07);
-  --border-light: rgba(255, 255, 255, 0.12);
-  --border-medium: rgba(255, 255, 255, 0.18);
+  /* ── Palette ── */
+  --felt-dark: #04150f;
+  --ink-900: #0a1411;
+  --ink-800: #12201b;
+  --ink-700: #1b2d26;
+  --ivory: #f4eedf;
+  --ivory-muted: rgba(244, 238, 223, 0.83);
+  --ivory-faint: rgba(244, 238, 223, 0.45);
+  --brass: #e0b45a;
+  --brass-bright: #f4d58a;
+  --brass-deep: #bd8c35;
+  --win-text: #7ce8ae;
+  --lose: #b32b33;
+  --lose-text: #ffa39c;
 
-  /* ── Surfaces ── */
-  --surface-dark: rgba(0, 0, 0, 0.32);
-  --surface-glass: rgba(255, 255, 255, 0.07);
-  --surface-overlay: rgba(0, 0, 0, 0.75);
-  --surface-section: rgba(0, 0, 0, 0.25);
+  /* ── Edges and fills ── */
+  --hairline: rgba(244, 238, 223, 0.1);
+  --edge: rgba(244, 238, 223, 0.4);
+  --tint: rgba(244, 238, 223, 0.07);
+  --tint-strong: rgba(244, 238, 223, 0.13);
+  --control-off: #2a3b34;
 
-  /* ── Modal background ── */
-  --modal-bg: linear-gradient(to bottom, #1c2b22, #0f1c15, #090f0b);
+  /* ── Fonts ── */
+  --font-ui: 'Outfit Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, serif;
 
   /* ── Spacing scale ── */
-  --space-xs: clamp(3px, 0.3vw, 4px);
   --space-sm: clamp(5px, 0.6vw, 8px);
   --space-md: clamp(10px, 1.2vw, 16px);
   --space-lg: clamp(14px, 1.7vw, 24px);
@@ -34,8 +40,8 @@
   --space-2xl: clamp(24px, 3.3vw, 48px);
 
   /* ── Type scale ── */
-  --text-xs: clamp(10px, 0.8vw, 11px);
-  --text-sm: clamp(11px, 0.95vw, 13px);
+  --text-xs: clamp(11px, 0.8vw, 12px);
+  --text-sm: clamp(12px, 0.95vw, 13px);
   --text-base: clamp(13px, 1.1vw, 15px);
   --text-lg: clamp(15px, 1.3vw, 18px);
   --text-xl: clamp(17px, 1.55vw, 22px);
@@ -43,15 +49,11 @@
   --text-3xl: clamp(24px, 2.5vw, 36px);
 
   /* ── Border radius ── */
-  --radius-sm: clamp(6px, 0.6vw, 8px);
   --radius-md: clamp(8px, 0.85vw, 12px);
   --radius-lg: clamp(10px, 1.1vw, 16px);
-  --radius-xl: clamp(14px, 1.7vw, 24px);
-  --radius-full: 9999px;
+  --radius-xl: clamp(16px, 1.7vw, 24px);
 
   /* ── Shadow tiers ── */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.6);
   --shadow-modal: 0 32px 100px rgba(0, 0, 0, 0.85);
 
@@ -59,63 +61,55 @@
   --row-padding: var(--space-md) var(--space-lg);
 
   /* ── Card dimensions (scale with both vw and vh for short screens) ── */
-  --card-w: clamp(100px, min(12vw, 14vh), 164px);
-  --card-h: clamp(140px, min(16.8vw, 19vh), 230px);
-  --card-overlap: clamp(-30px, min(-3.5vw, -4vh), -48px);
-  --card-rank-size: clamp(18px, min(2vw, 2.4vh), 28px);
-  --card-suit-sm: clamp(14px, min(1.5vw, 1.8vh), 21px);
-  --card-suit-lg: clamp(40px, min(4.5vw, 5.2vh), 64px);
-  --card-padding: clamp(8px, min(1vw, 1.2vh), 14px) clamp(10px, min(1.1vw, 1.3vh), 16px);
+  --card-w: clamp(92px, min(12vw, 14vh), 160px);
+  --card-h: calc(var(--card-w) * 1.4);
+  --card-overlap: calc(var(--card-w) * -0.3);
 
   /* ── Action buttons ── */
-  --btn-lg-w: clamp(150px, min(16vw, 16vh), 230px);
-  --btn-lg-h: clamp(72px, min(7.6vw, 8.5vh), 110px);
-  --btn-md-w: clamp(120px, min(12.5vw, 13vh), 180px);
-  --btn-md-h: clamp(60px, min(6.2vw, 7vh), 90px);
-  --btn-radius: clamp(14px, 1.5vw, 22px);
-  --btn-lg-font: clamp(1.2rem, 1.5vw, 1.7rem);
-  --btn-md-font: clamp(1rem, 1.2vw, 1.35rem);
+  --btn-lg-w: clamp(150px, min(16vw, 20vh), 232px);
+  --btn-lg-h: clamp(54px, min(7vw, 7.6vh), 86px);
+  --btn-md-w: clamp(120px, min(12.5vw, 16vh), 178px);
+  --btn-md-h: clamp(46px, min(5.6vw, 6vh), 66px);
+  --btn-radius: clamp(12px, 1.2vw, 18px);
+  --btn-lg-font: clamp(1.15rem, 1.4vw, 1.6rem);
+  --btn-md-font: clamp(0.95rem, 1.05vw, 1.2rem);
 
   /* ── Bet chips ── */
-  --chip-btn-size: clamp(76px, min(8vw, 9vh), 116px);
-  --chip-size: clamp(42px, min(4.5vw, 5vh), 64px);
-  --chip-stack-h: clamp(44px, min(5.5vw, 6vh), 80px);
+  --chip-btn-size: clamp(60px, min(7vw, 8.4vh), 96px);
+  --chip-size: clamp(40px, min(4.2vw, 5vh), 62px);
+  --spot-d: clamp(104px, min(15vw, 17vh), 190px);
 
   /* ── Layout sections (vh-based for vertical responsiveness) ── */
-  --controls-h: clamp(120px, 16vh, 260px);
-  --topbar-h: clamp(48px, 7vh, 88px);
-  --divider-h: clamp(32px, 4vh, 52px);
+  --controls-h: clamp(150px, 21vh, 235px);
+  --topbar-h: clamp(56px, 7.4vh, 84px);
+  --divider-h: clamp(34px, 4.4vh, 52px);
 
-  /* ── CTA / Deal buttons ── */
-  --cta-padding-y: clamp(12px, min(1.6vw, 1.8vh), 22px);
-  --cta-padding-x: clamp(48px, 8vw, 120px);
-  --cta-radius: clamp(12px, 1.3vw, 18px);
+  /* ── CTA buttons ── */
+  --cta-h: clamp(46px, 6.2vh, 64px);
+  --cta-padding-x: clamp(40px, 5vw, 80px);
+  --cta-radius: clamp(12px, 1.2vw, 18px);
 
   /* ── Running count ── */
-  --count-width: clamp(180px, 18vw, 256px);
-  --count-font: clamp(40px, 4.5vw, 64px);
-  --count-sign-font: clamp(24px, 2.5vw, 36px);
+  --count-width: clamp(150px, 15vw, 220px);
+  --count-font: clamp(32px, min(3.8vw, 6vh), 56px);
 
   /* ── Strategy chart ── */
-  --chart-cell-h: clamp(28px, 3vw, 42px);
+  --chart-cell-h: clamp(27px, min(3vw, 3.9vh), 40px);
   --chart-cell-font: clamp(11px, 1vw, 14px);
-  --chart-row-header-w: clamp(48px, 5vw, 72px);
-  --chart-table-h: clamp(300px, 50vh, 520px);
-  --chart-legend-size: clamp(24px, 2.5vw, 34px);
+  --chart-row-header-w: clamp(42px, 5vw, 72px);
+  --chart-table-h: 520px;
+  --chart-legend-size: clamp(24px, 2.2vw, 30px);
 
   /* ── Modals ── */
   --modal-padding-x: clamp(20px, 2.8vw, 40px);
-  --modal-padding-y: clamp(20px, 2.5vw, 36px);
-  --modal-title-font: clamp(20px, 1.8vw, 28px);
-  --modal-emoji-font: clamp(32px, 3.5vw, 48px);
+  --modal-padding-y: clamp(22px, 2.5vw, 34px);
+  --modal-title-font: clamp(21px, 1.8vw, 28px);
 
   /* ── Setup page ── */
-  --setup-logo: clamp(44px, 5vw, 72px);
-  --setup-title: clamp(28px, 3.2vw, 44px);
+  --setup-title: clamp(30px, 3.4vw, 48px);
 
   /* ── Stats panel ── */
-  --stats-padding: clamp(6px, min(1vw, 1vh), 18px) clamp(12px, min(2vw, 3vh), 40px);
-  --stats-gap: clamp(12px, min(2vw, 2.5vh), 36px);
+  --stats-gap: clamp(14px, 2.4vw, 40px);
 
   /* ── Payout text ── */
   --payout-font: clamp(28px, 3.2vw, 44px);
@@ -123,26 +117,22 @@
   --payout-rise: -70px;
 
   /* ── Badge (result & hand total) ── */
-  --badge-padding: clamp(6px, min(0.9vw, 1vh), 12px) clamp(14px, min(2.2vw, 2.5vh), 32px);
-  --badge-font: clamp(1rem, min(1.3vw, 1.5vh), 1.7rem);
-  --badge-slot-h: clamp(28px, min(3.2vw, 3.5vh), 44px);
-  --badge-offset-top: clamp(8px, min(2vw, 2.5vh), 36px);
+  --badge-pad-y: clamp(6px, min(0.9vw, 1vh), 12px);
+  --badge-padding: var(--badge-pad-y) clamp(14px, min(2.2vw, 2.5vh), 32px);
+  --badge-font: clamp(0.95rem, min(1.25vw, 1.9vh), 1.45rem);
+  /* Text line + padding + border, so a badge appearing never moves the table */
+  --badge-slot-h: calc(var(--badge-font) * 1.15 + 2 * var(--badge-pad-y) + 2px);
+  --badge-offset-top: clamp(4px, 0.9vh, 12px);
 
   /* ── Toggle switch ── */
-  --toggle-w: clamp(42px, 4.2vw, 58px);
-  --toggle-h: clamp(26px, 2.5vw, 34px);
-  --toggle-knob: clamp(18px, 1.8vw, 24px);
-  --toggle-inset: clamp(2px, 0.3vw, 4px);
+  --toggle-w: clamp(44px, 3.6vw, 52px);
+  --toggle-h: clamp(26px, 2.1vw, 30px);
+  --toggle-knob: clamp(18px, 1.5vw, 22px);
+  --toggle-inset: 3px;
 
   /* ── Misc ── */
-  --shoe-bar-h: 24px;
+  --shoe-bar-h: 14px;
   --gap-cards: clamp(24px, min(3.5vw, 4vh), 56px);
-}
-
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
 }
 
 html, body {
@@ -158,229 +148,117 @@ html, body {
 }
 
 body {
-  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   background: var(--felt-dark);
-  color: white;
+  color: var(--ivory);
+  font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ── Deviation cell glow — subtle red pulse ── */
-@keyframes dev-glow {
-  0%   { box-shadow: inset 0 0 0 1.5px rgba(251,191,36,0.7), 0 0 3px rgba(251,191,36,0.1); }
-  50%  { box-shadow: inset 0 0 0 1.5px rgba(251,191,36,0.9), 0 0 6px rgba(251,191,36,0.2); }
-  100% { box-shadow: inset 0 0 0 1.5px rgba(251,191,36,0.7), 0 0 3px rgba(251,191,36,0.1); }
-}
-.dev-cell { animation: dev-glow 2.5s ease-in-out infinite; }
-
-/* ── Primary call-to-action button (Start, Deal, Next Hand, rebuy amounts) ── */
-.btn-cta {
-  background: linear-gradient(135deg, #d97706 0%, #f59e0b 50%, #fbbf24 100%);
-  border: none;
-  color: #1a1a1a;
-  cursor: pointer;
-  box-shadow: 0 8px 32px rgba(245, 158, 11, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
+:focus-visible {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 3px;
 }
 
-/* ── CTA pulse glow — smooth ebb and flow ── */
-@keyframes cta-glow {
-  0%   { box-shadow: 0 4px 20px rgba(245, 158, 11, 0.25), 0 0 0 rgba(245, 158, 11, 0), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
-  50%  { box-shadow: 0 6px 40px rgba(245, 158, 11, 0.5), 0 0 60px rgba(245, 158, 11, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
-  100% { box-shadow: 0 4px 20px rgba(245, 158, 11, 0.25), 0 0 0 rgba(245, 158, 11, 0), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
 }
 
-.cta-pulse {
-  animation: cta-glow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+/* Felt: woven noise over a lit centre */
+.felt {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 115% 85% at 50% 42%, #176746 0%, #0f4e35 36%, #092f20 70%, var(--felt-dark) 100%);
 }
 
-.cta-shine::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    105deg,
-    transparent 20%,
-    rgba(255, 255, 255, 0.06) 30%,
-    rgba(255, 255, 255, 0.18) 40%,
-    rgba(255, 255, 255, 0.4) 48%,
-    rgba(255, 255, 255, 0.18) 56%,
-    rgba(255, 255, 255, 0.06) 66%,
-    transparent 76%
-  );
-  transform: translateX(120%);
-  animation: cta-shine-sweep 2.8s linear infinite;
-  animation-delay: 0.5s;
-  pointer-events: none;
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(244, 238, 223, 0.18); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(244, 238, 223, 0.3); }
+
+/* Hover-only hints get touch wording on touch screens */
+.hint-tap { display: none; }
+@media (hover: none) {
+  .hint-hover { display: none; }
+  .hint-tap { display: inline; }
+  .action-btn kbd,
+  .shortcuts { display: none; }
 }
 
-@keyframes cta-shine-sweep {
-  0% { transform: translateX(120%); }
-  35% { transform: translateX(-120%); }
-  35.01%, 100% { transform: translateX(120%); }
-}
+/* Phone-only elements are hidden everywhere else */
+.topbar-count { display: none; }
 
-/* ── Nicer select dropdowns ── */
-select {
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='rgba(255,255,255,0.5)' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 14px center;
-  padding-right: 38px !important;
-}
-
-/* ── Range slider thumb ── */
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #f59e0b;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), 0 0 12px rgba(245, 158, 11, 0.3);
-  cursor: pointer;
-}
-input[type="range"]::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #f59e0b;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), 0 0 12px rgba(245, 158, 11, 0.3);
-  cursor: pointer;
-}
-
-/* ── Scrollbar styling ── */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
-}
-
-/* ── Settled card float — gentle bob per card ── */
-@keyframes card-float {
-  0%   { transform: translateY(0px); }
-  50%  { transform: translateY(-4px); }
-  100% { transform: translateY(0px); }
-}
-
-.card-float {
-  animation: card-float 3s ease-in-out infinite;
-}
-
-/* ── Result badge pop with bounce ── */
-@keyframes badge-pop {
-  0%   { transform: scale(0.5); opacity: 0; }
-  50%  { transform: scale(1.15); }
-  75%  { transform: scale(0.95); }
-  100% { transform: scale(1); opacity: 1; }
-}
-
-/* ── Chip wobble on hover ── */
-@keyframes chip-wobble {
-  0%   { transform: rotate(0deg); }
-  25%  { transform: rotate(-3deg); }
-  75%  { transform: rotate(3deg); }
-  100% { transform: rotate(0deg); }
-}
-
-/* ── Win celebration shimmer ── */
-@keyframes shimmer {
-  0%   { background-position: -200% center; }
-  100% { background-position: 200% center; }
-}
-
-.result-shimmer {
-  background-size: 200% 100%;
-  animation: shimmer 2s linear infinite;
-}
-
-/* ── Gold vignette flash — blackjack celebration ── */
-@keyframes gold-vignette {
-  0%   { opacity: 0; }
-  25%  { opacity: 1; }
-  100% { opacity: 0; }
-}
-
-.gold-vignette {
-  animation: gold-vignette 0.55s ease-out forwards;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .cta-shine::after { display: none; }
 }
 
 /* ── Short viewport fixes (≤ 800px height) ── */
 @media (max-height: 800px) {
   :root {
-    --card-h: clamp(100px, min(16.8vw, 19vh), 200px);
-    --controls-h: clamp(90px, 14vh, 200px);
+    --card-w: clamp(76px, min(12vw, 13.4vh), 140px);
+    --controls-h: clamp(140px, 22vh, 190px);
+    --spot-d: clamp(84px, 12.5vh, 120px);
+    --count-font: clamp(28px, 5vh, 44px);
   }
+  .table-print { width: min(56%, 640px); }
 }
 
-/* One row of five buttons is ~630px wide, so phones keep the two-row layout */
-@media (max-height: 800px) and (min-width: 501px) {
-  .action-buttons {
-    flex-direction: row !important;
-    gap: 8px !important;
-  }
-  .action-buttons > div {
-    display: contents;
-  }
-  .action-btn-lg {
-    width: var(--btn-md-w) !important;
-    height: var(--btn-md-h) !important;
-  }
-  .action-btn-lg span:first-child {
-    font-size: var(--btn-md-font) !important;
-  }
+/* Short but wide: the five action buttons fit one row */
+@media (max-height: 800px) and (min-width: 801px) {
+  .action-buttons { flex-direction: row; gap: 10px; }
+  .action-row { display: contents; }
+  .action-btn[data-action] { width: auto; min-width: var(--btn-md-w); height: var(--btn-md-h); padding: 0 14px; font-size: var(--btn-md-font); }
+  .action-btn kbd { position: static; }
 }
-
-/* ── Hover-only hints get touch wording on touch screens ── */
-.hint-tap { display: none; }
-@media (hover: none) {
-  .hint-hover { display: none; }
-  .hint-tap { display: inline; }
-}
-
-/* Phone-only elements are hidden everywhere else */
-.topbar-count { display: none; }
 
 /* ── Phone (≤ 500px) — must stay last so it overrides the height-based blocks above ── */
 @media (max-width: 500px) {
   :root {
     /* Cards keep a playing-card ratio and shrink on short phones */
     --card-w: clamp(60px, min(20vw, 10vh), 100px);
-    --card-h: calc(var(--card-w) * 1.4);
-    --card-overlap: calc(var(--card-w) * -0.3);
 
     /* Two compact rows of action buttons that fit 360px */
-    --btn-lg-w: clamp(120px, 38vw, 150px);
-    --btn-lg-h: 50px;
-    --btn-md-w: clamp(90px, 27vw, 120px);
-    --btn-md-h: 44px;
-    --controls-h: 118px;
+    --btn-lg-w: clamp(150px, 43vw, 180px);
+    --btn-lg-h: 52px;
+    --btn-md-w: clamp(104px, 30vw, 122px);
+    --btn-md-h: 46px;
+    --btn-md-font: 0.9rem;
+    --controls-h: 136px;
 
     /* Chip row and Deal / Add Funds row keep a side gutter */
-    --chip-btn-size: clamp(52px, 15vw, 76px);
+    --chip-btn-size: clamp(54px, 15.5vw, 68px);
     --cta-padding-x: 32px;
+    --cta-h: 48px;
+    --spot-d: clamp(88px, 15vh, 130px);
 
     /* Short rise that stays over the player's own cards */
     --payout-rise: -28px;
   }
 
-  .action-buttons {
-    gap: 8px;
-  }
+  .phase { padding-bottom: 14px; gap: 10px; }
+  .action-buttons { gap: 10px; }
+  .action-row { gap: 8px; }
+  .action-btn { gap: 5px; }
+  .action-btn kbd { display: none; }
+  .chip-rail { gap: 8px; }
+  .chip-rail-spacer { width: 36px; }
+  .chip-clear { width: 36px; height: 36px; }
+  .deal-row > .btn-cta { min-width: 160px; }
+  .deal-funds { width: 44px; padding: 0; }
+  .deal-funds span { display: none; }
 
   /* Payout text — over the player's cards, centered without transform
      (Framer Motion overrides transform, so stretch left/right and use auto margins).
      Above the cards it ran into the dealer's hand on short phones. The dark pill
-     keeps it readable over white card faces (yellow on white is only 1.5:1). */
+     keeps it readable over white card faces. */
   .payout-text {
     left: 0 !important;
     right: 0 !important;
@@ -391,30 +269,28 @@ input[type="range"]::-moz-range-thumb {
     padding: 10px 28px;
     line-height: 1.2;
     border-radius: 9999px;
-    background: rgba(10, 20, 15, 0.85);
+    background: rgba(10, 20, 15, 0.88);
   }
 
   /* Top bar — icon-only buttons with a 44px tap target; stats are too wide */
+  .topbar { padding: 0 12px; }
+  .topbar-actions { gap: 6px; }
+  .topbar-btn { min-width: 44px; padding: 0; }
   .topbar-btn-label,
-  .topbar-stats {
-    display: none;
-  }
-  .topbar-btn {
-    min-width: 44px;
-    min-height: 44px;
-    justify-content: center;
-  }
+  .topbar-stats { display: none; }
 
   /* Running count moves into the top bar; only the shoe bar sits above the dealer */
-  .table-count {
-    display: none;
-  }
-  .topbar-count {
-    display: block;
-  }
-  .dealer-zone {
-    padding-top: 36px;
-  }
+  .table-count { display: none; }
+  .topbar-count { display: block; }
+  .dealer-zone { padding-top: 32px; }
+  .shoe { top: 10px; right: 12px; }
+  .table-print { width: 100%; }
+  .shortcuts { display: none; }
+  .chart-toolbar { gap: 4px; padding-block: 8px; }
+
+  .segment { padding: 0 12px; }
+  .chart-scroll { padding: 0 8px var(--space-md); }
+  .select-trigger { min-width: 150px; }
 }
 
 /* ── Short phones (e.g. 360×640): the 3.75 / 6.25 split leaves the dealer zone
@@ -422,10 +298,18 @@ input[type="range"]::-moz-range-thumb {
    dealer zone sizes to its content and the player zone takes the rest ── */
 @media (max-width: 500px) and (max-height: 700px) {
   :root {
-    --badge-offset-top: 4px;
+    --badge-offset-top: 3px;
+    --topbar-h: 52px;
+    --divider-h: 30px;
+    --controls-h: 130px;
+    --spot-d: 84px;
   }
   .dealer-zone {
     flex: 0 0 auto;
-    padding-bottom: 8px;
+    padding-bottom: 6px;
   }
+  .player-area { padding-bottom: 6px; }
+  :root { --chart-cell-h: 24px; }
+  .table-print,
+  .bet-count { display: none; }
 }

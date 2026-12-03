@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useStatsStore } from '../../store/statsStore';
 import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
@@ -17,83 +17,50 @@ export default function StatsPanel() {
   useEffect(() => {
     const milestones = [5, 10, 25, 50];
     const prev = prevStreakRef.current;
-    const curr = currentStreak;
-    prevStreakRef.current = curr;
+    prevStreakRef.current = currentStreak;
 
-    if (curr > prev && milestones.includes(curr)) {
+    if (currentStreak > prev && milestones.includes(currentStreak)) {
       const start = setTimeout(() => setMilestoneHit(true), 0);
       const end = setTimeout(() => setMilestoneHit(false), 1000);
       return () => { clearTimeout(start); clearTimeout(end); };
     }
   }, [currentStreak]);
 
-  const accDisplay = totalDecisions > 0 ? `${animatedAccuracy.toFixed(1)}%` : '—';
-  const accHighlight = accuracy >= 90 && totalDecisions > 0;
-  const accWarning = accuracy < 70 && totalDecisions > 5;
-
-  const streakValue = currentStreak > 0 ? animatedStreak : '—';
+  const accuracyTone = totalDecisions > 0 && accuracy >= 90 ? 'good' : totalDecisions > 5 && accuracy < 70 ? 'bad' : undefined;
 
   return (
-    <div
-      className="flex items-center rounded-2xl"
-      style={{
-        padding: 'var(--stats-padding)',
-        gap: 'var(--stats-gap)',
-        background: 'var(--surface-section)',
-        border: '1px solid var(--border-subtle)',
-      }}
-    >
-      <Stat label="Hands"    value={handsPlayed > 0 ? animatedHands : '—'} />
-      <Sep />
+    <dl className="stats">
+      <Stat label="Hands" value={handsPlayed > 0 ? animatedHands : '—'} />
       <Stat
         label="Accuracy"
-        value={accDisplay}
-        highlight={accHighlight}
-        warn={accWarning}
+        value={totalDecisions > 0 ? `${animatedAccuracy.toFixed(1)}%` : '—'}
+        tone={accuracyTone}
         title={totalDecisions > 0 ? `${correctDecisions} of ${totalDecisions} decisions correct` : undefined}
       />
-      <Sep />
-      <div className="text-center min-w-[60px]">
-        <div className="text-white/40 uppercase tracking-widest leading-none mb-2.5" style={{ fontSize: 'var(--text-xs)' }}>Streak</div>
-        <div className={`font-black leading-none ${currentStreak >= 5 ? 'text-emerald-400' : 'text-white/80'}`} style={{ fontSize: 'var(--text-xl)' }}>
-          <motion.span
-            animate={milestoneHit ? {
-              scale: [1, 1.3, 1],
-              color: '#10b981',
-              textShadow: ['0 0 0px rgba(16,185,129,0)', '0 0 16px rgba(16,185,129,0.5)', '0 0 0px rgba(16,185,129,0)'],
-            } : {}}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-            style={{ display: 'inline-block' }}
-          >
-            {streakValue}
+      <Stat
+        label="Streak"
+        tone={currentStreak >= 5 ? 'good' : undefined}
+        value={
+          <motion.span className="inline-block" animate={milestoneHit ? { scale: [1, 1.35, 1] } : {}} transition={{ duration: 0.6, ease: 'easeOut' }}>
+            {currentStreak > 0 ? animatedStreak : '—'}
           </motion.span>
-        </div>
-      </div>
-      <Sep />
-      <Stat label="Best"     value={bestStreak > 0 ? animatedBest : '—'} />
-    </div>
+        }
+      />
+      <Stat label="Best" value={bestStreak > 0 ? animatedBest : '—'} />
+    </dl>
   );
 }
 
-function Stat({ label, value, highlight, warn, title }: {
+function Stat({ label, value, tone, title }: {
   label: string;
-  value: string | number;
-  highlight?: boolean;
-  warn?: boolean;
+  value: React.ReactNode;
+  tone?: 'good' | 'bad';
   title?: string;
 }) {
   return (
-    <div className="text-center min-w-[60px]" title={title}>
-      <div className="text-white/40 uppercase tracking-widest leading-none mb-2.5" style={{ fontSize: 'var(--text-xs)' }}>{label}</div>
-      <div className={`font-black leading-none ${
-        highlight ? 'text-emerald-400' : warn ? 'text-rose-400' : 'text-white/80'
-      }`} style={{ fontSize: 'var(--text-xl)' }}>
-        {value}
-      </div>
+    <div className="stat" title={title}>
+      <dt>{label}</dt>
+      <dd data-tone={tone}>{value}</dd>
     </div>
   );
-}
-
-function Sep() {
-  return <div className="w-px h-8" style={{ background: 'var(--border-subtle)' }} />;
 }

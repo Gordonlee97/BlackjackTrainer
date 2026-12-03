@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { ArrowLeft, Wallet } from 'lucide-react';
 import Modal, { ModalCloseButton } from '../shared/Modal';
 
 interface Props {
@@ -12,54 +12,30 @@ const REBUY_OPTIONS = [500, 1000, 2500];
 
 export default function RebuyModal({ isOpen, onRebuy, onClose, onBackToMenu }: Props) {
   return (
-    <Modal
-      isOpen={isOpen}
-      label="Add Funds"
-      onClose={onClose}
-      width="min(92vw, 420px)"
-      className="flex flex-col items-center"
-      style={{ padding: 'var(--space-2xl) var(--modal-padding-x)' }}
-    >
-      <ModalCloseButton onClick={onClose} className="absolute" style={{ top: '12px', right: '12px' }} />
+    // This dialog can open by itself, so focus starts on Close: a stray Space must not add money.
+    <Modal isOpen={isOpen} label="Add Funds" onClose={onClose} initialFocus=".modal-corner-close" width="min(94vw, 440px)">
+      <ModalCloseButton onClick={onClose} className="modal-corner-close" />
 
-      <span style={{ fontSize: 'var(--modal-emoji-font)', lineHeight: 1, marginBottom: '16px' }}>💰</span>
-      <h2
-        className="text-white font-black tracking-wide text-center"
-        style={{ fontSize: 'var(--modal-title-font)', marginBottom: '8px' }}
-      >
-        Add Funds
-      </h2>
-      <p className="text-white/45 text-sm text-center" style={{ marginBottom: '28px' }}>
-        Choose an amount to add to your balance
-      </p>
+      <div className="verdict">
+        <span className="verdict-icon" data-tone="warn"><Wallet aria-hidden="true" /></span>
+        <h2 className="modal-title">Add Funds</h2>
+        <p className="modal-subtitle">Choose an amount to add to your balance</p>
+      </div>
 
-      <div className="flex gap-3 w-full justify-center" style={{ marginBottom: '24px' }}>
-        {REBUY_OPTIONS.map((amount) => (
-          <motion.button
-            key={amount}
-            whileHover={{ scale: 1.05, y: -2 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={() => onRebuy(amount)}
-            className="btn-cta font-bold"
-            style={{
-              padding: '14px 20px',
-              fontSize: 'var(--text-base)',
-              borderRadius: 'var(--radius-lg)',
-              flex: 1,
-              maxWidth: '120px',
-            }}
-          >
+      <div className="rebuy-options">
+        {REBUY_OPTIONS.map(amount => (
+          <button key={amount} type="button" className="btn-cta" onClick={() => onRebuy(amount)}>
             ${amount.toLocaleString()}
-          </motion.button>
+          </button>
         ))}
       </div>
 
-      <button
-        onClick={onBackToMenu}
-        className="text-white/35 hover:text-white/65 transition-colors text-sm font-semibold underline underline-offset-2"
-      >
-        Back to Menu
-      </button>
+      <div className="verdict-actions">
+        <button type="button" className="btn btn-quiet" onClick={onBackToMenu}>
+          <ArrowLeft aria-hidden="true" />
+          Back to Menu
+        </button>
+      </div>
     </Modal>
   );
 }
