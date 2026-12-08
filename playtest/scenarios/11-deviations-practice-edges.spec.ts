@@ -82,7 +82,7 @@ async function placeBetByChip(page: Page, chip: '$5' | '$25' | '$100' | '$500'):
   // Handle rebuy modal (Add Funds) if balance = 0
   const addFundsHeader = page.getByText('Add Funds', { exact: true });
   if (await addFundsHeader.isVisible().catch(() => false)) {
-    const modal = page.locator('.fixed.inset-0').last();
+    const modal = page.getByRole('dialog').last();
     const rebuy1k = modal.locator('button').filter({ hasText: '$1,000' }).first();
     if (await rebuy1k.isVisible().catch(() => false)) {
       await rebuy1k.click({ timeout: 2000 }).catch(() => {});
@@ -104,7 +104,7 @@ async function placeBetByChip(page: Page, chip: '$5' | '$25' | '$100' | '$500'):
   const startIdx = fallbackOrder.indexOf(chip);
   const candidates = fallbackOrder.slice(startIdx);
   for (const c of candidates) {
-    const btn = page.locator(`button:text-is("${c}")`).first();
+    const btn = page.getByRole('button', { name: c, exact: true });
     if (await btn.count() === 0) continue;
     if (!await btn.isVisible().catch(() => false)) continue;
     if (await btn.isEnabled().catch(() => false)) {
@@ -119,11 +119,10 @@ async function placeBetByChip(page: Page, chip: '$5' | '$25' | '$100' | '$500'):
 
 /** Returns the running-count card's combined text content (or null). */
 async function readCountCard(page: Page): Promise<string | null> {
-  // The card has the header "Running Count"
-  const card = page.locator('div:has(> span:text-is("Running Count"))').first();
+  // Table panel on wide screens, top-bar pill on phones (named by its aria-label)
+  const card = page.locator('.count-panel, .count-pill').filter({ visible: true }).first();
   if (await card.count() === 0) return null;
-  if (!await card.isVisible().catch(() => false)) return null;
-  return (await card.textContent())?.trim() ?? null;
+  return `${(await card.getAttribute('aria-label')) ?? ''} ${(await card.textContent()) ?? ''}`.trim();
 }
 
 async function openSettingsModal(page: Page): Promise<void> {
@@ -152,11 +151,8 @@ test('setup: enabling drill with 2 decks forces numDecks ≥ 4', async ({ page }
   await page.waitForTimeout(400);
   await takeScreenshot(page, testInfo, SCENARIO, '02-setup-after-enable');
 
-  const deckLabel = await page
-    .locator('div:has(> span:text-is("Number of Decks"))')
-    .first()
-    .textContent();
-  expect(deckLabel, 'deck row should show ≥4 decks').toMatch(/(4|6|8)\s*Decks?/);
+  const decks = await page.getByRole('combobox', { name: 'Number of Decks' }).textContent();
+  expect(decks, 'deck row should show ≥4 decks').toMatch(/(4|6|8)\s*Decks?/);
 });
 
 // ==========================================================================
@@ -186,8 +182,7 @@ test('drill off mid-session: bet-feedback pill disappears on next hand', async (
   await page.getByText('Deviations Practice', { exact: true }).click();
   await page.waitForTimeout(300);
   await takeScreenshot(page, testInfo, SCENARIO, '13-drill-toggled-off');
-  // Close settings modal via ✕ button (SettingsModal has no Escape handler)
-  await page.getByRole('button', { name: '✕' }).click();
+  await page.getByRole('button', { name: 'Close' }).click();
   await page.waitForTimeout(400);
 
   // Next hand

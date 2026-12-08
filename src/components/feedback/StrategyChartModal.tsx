@@ -1,5 +1,6 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import Modal, { ModalCloseButton } from '../shared/Modal';
+import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
+import { Switch, SwitchThumb } from '@ui-sdk/react/switch';
+import Modal, { ModalHeader } from '../shared/Modal';
 import { useState, useMemo } from 'react';
 import { buildStrategy } from '../../strategy/charts';
 import { getDeviations } from '../../strategy/deviations';
@@ -63,14 +64,6 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'pairs', label: 'Pairs' },
 ];
 
-const ACTION_CONFIG: Record<DisplayAction, { bg: string; devBg: string; name: string }> = {
-  H: { bg: 'rgba(71,85,105,0.95)',  devBg: 'rgba(90,105,125,0.95)',  name: 'Hit' },
-  S: { bg: 'rgba(4,120,87,0.95)',   devBg: 'rgba(15,140,100,0.95)',  name: 'Stand' },
-  D: { bg: 'rgba(180,83,9,0.95)',   devBg: 'rgba(195,100,25,0.95)',  name: 'Double' },
-  P: { bg: 'rgba(29,78,216,0.95)',  devBg: 'rgba(50,95,230,0.95)',   name: 'Split' },
-  R: { bg: 'rgba(190,18,60,0.95)',  devBg: 'rgba(210,40,75,0.95)',   name: 'Surrender' },
-};
-
 const LEGEND: [DisplayAction, string][] = [
   ['H', 'Hit'],
   ['S', 'Stand'],
@@ -94,7 +87,7 @@ function resolveAction(action: ChartAction, rules: RuleSet): DisplayAction {
   }
 }
 
-/* ── Deviation chart overlay ── */
+/* Deviation chart overlay */
 
 interface DeviationDisplay {
   threshold: number;
@@ -157,181 +150,66 @@ export default function StrategyChartModal({ isOpen, onClose, rules }: Props) {
   const deviationMap = useMemo(() => buildDeviationMap(rules), [rules]);
 
   const canShowDeviations = rules.numDecks >= 4;
-
-  const rows = activeTab === 'hard' ? HARD_ROWS : activeTab === 'soft' ? SOFT_ROWS : PAIR_ROWS;
-  const chart = strategy[activeTab];
+  const deviationsOn = showDeviations && canShowDeviations;
 
   const rulesDesc = [
     `${rules.numDecks} Deck${rules.numDecks !== 1 ? 's' : ''}`,
     rules.dealerHitsSoft17 ? 'H17' : 'S17',
     rules.dasAllowed ? 'DAS' : 'No DAS',
     rules.surrenderAllowed ? 'Surrender' : 'No Surrender',
-  ].join(' \u00b7 ');
+  ].join(' · ');
 
   return (
-    <Modal
-      isOpen={isOpen}
-      label="Strategy chart"
-      onClose={onClose}
-      width="min(92vw, 920px)"
-      maxHeight="88vh"
-      className="flex flex-col overflow-hidden"
-      style={{ margin: 'var(--space-lg)' }}
-    >
-      {/* Header */}
-      <div
-        className="shrink-0 flex items-start justify-between"
-        style={{
-          padding: 'var(--space-xl) var(--modal-padding-x) var(--space-md) var(--modal-padding-x)',
-          borderBottom: '1px solid rgba(255,255,255,0.07)',
-        }}
-      >
-        <div>
-          <h2 className="text-white font-black tracking-wide leading-tight" style={{ fontSize: 'var(--modal-title-font)' }}>
-            {showDeviations && canShowDeviations ? 'Deviation Chart' : 'Perfect Basic Strategy'}
-          </h2>
-          <p className="text-white/40 mt-2 font-medium tracking-wide" style={{ fontSize: 'var(--text-sm)' }}>{rulesDesc}</p>
-        </div>
-        <ModalCloseButton onClick={onClose} />
-      </div>
+    <Modal isOpen={isOpen} label="Strategy chart" onClose={onClose} width="min(96vw, 920px)" className="chart-modal">
+      <ModalHeader title={deviationsOn ? 'Deviation Chart' : 'Perfect Basic Strategy'} subtitle={rulesDesc} onClose={onClose} />
 
-      {/* Tabs + Deviation Toggle */}
-      <div
-        className="shrink-0 flex items-center justify-between"
-        style={{
-          padding: 'var(--space-md) var(--modal-padding-x)',
-          borderBottom: '1px solid rgba(255,255,255,0.06)',
-        }}
-      >
-        <div className="flex gap-3">
-          {TABS.map(tab => (
-            <motion.button
-              key={tab.id}
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.96 }}
-              onClick={() => setActiveTab(tab.id)}
-              className="rounded-full font-bold"
-              style={{
-                padding: 'var(--space-sm) var(--space-lg)',
-                fontSize: 'var(--text-base)',
-                color: activeTab === tab.id ? '#111827' : 'rgba(255,255,255,0.45)',
-                background: activeTab === tab.id
-                  ? 'linear-gradient(135deg, #b45309, #f59e0b)'
-                  : 'rgba(255,255,255,0.05)',
-                border: '1px solid',
-                borderColor: activeTab === tab.id
-                  ? 'rgba(255,200,60,0.3)'
-                  : 'rgba(255,255,255,0.07)',
-                boxShadow: activeTab === tab.id
-                  ? '0 2px 14px rgba(245,158,11,0.35)'
-                  : 'none',
-                transition: 'all 0.2s',
-              }}
-            >
-              {tab.label}
-            </motion.button>
-          ))}
+      <Tabs value={activeTab} onValueChange={next => setActiveTab(next as TabId)} className="chart-tabs">
+        <div className="chart-toolbar">
+          <TabsList className="segmented" aria-label="Hand type">
+            {TABS.map(tab => <TabsTab key={tab.id} value={tab.id} className="segment">{tab.label}</TabsTab>)}
+          </TabsList>
+          {canShowDeviations && (
+            <label className="chart-toggle">
+              <Switch className="switch switch-sm" checked={showDeviations} onCheckedChange={setShowDeviations}>
+                <SwitchThumb className="switch-thumb" />
+              </Switch>
+              <span>Deviations</span>
+            </label>
+          )}
         </div>
 
-        {/* Deviations toggle */}
-        {canShowDeviations && (
-          <button
-            onClick={() => setShowDeviations(v => !v)}
-            className="flex items-center gap-2 rounded-full font-bold transition-all"
-            style={{
-              padding: '6px 14px',
-              fontSize: 'var(--text-sm)',
-              color: showDeviations ? 'rgba(251,191,36,0.95)' : 'rgba(255,255,255,0.35)',
-              background: showDeviations ? 'rgba(251,191,36,0.12)' : 'rgba(255,255,255,0.04)',
-              border: '1px solid',
-              borderColor: showDeviations ? 'rgba(251,191,36,0.25)' : 'rgba(255,255,255,0.07)',
-            }}
-          >
-            {/* Toggle track */}
-            <div
-              className="relative rounded-full transition-colors"
-              style={{
-                width: '28px',
-                height: '16px',
-                background: showDeviations ? 'rgba(251,191,36,0.5)' : 'rgba(255,255,255,0.15)',
-              }}
-            >
-              <div
-                className="absolute top-[2px] rounded-full transition-all"
-                style={{
-                  width: '12px',
-                  height: '12px',
-                  background: showDeviations ? '#fbbf24' : 'rgba(255,255,255,0.4)',
-                  left: showDeviations ? '14px' : '2px',
-                }}
-              />
-            </div>
-            Deviations
-          </button>
-        )}
-      </div>
-
-      {/* Table */}
-      <div className="overflow-auto" style={{ padding: 'var(--space-md) var(--space-xl) var(--space-md) var(--space-xl)', height: 'var(--chart-table-h)' }}>
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.12 }}
-          >
-            <div className="text-center mb-3">
-              <span className="text-white/30 text-sm font-semibold tracking-widest uppercase">
-                &larr; Dealer's Up Card &rarr;
-              </span>
-            </div>
-            <table className="w-full border-collapse" style={{ tableLayout: 'fixed' }}>
+        {TABS.map(tab => (
+          <TabsPanel key={tab.id} value={tab.id} className="chart-scroll">
+            <p className="chart-caption">Dealer's up card</p>
+            <table className="chart-table">
               <colgroup>
-                <col style={{ width: 'var(--chart-row-header-w)' }} />
+                <col className="chart-row-col" />
                 {DEALER_COLS.map(d => <col key={d} />)}
               </colgroup>
               <thead>
                 <tr>
                   <th />
-                  {DEALER_COLS.map(d => (
-                    <th key={d} className="text-white/60 text-sm font-bold pb-2 text-center">
-                      {DEALER_LABELS[d]}
-                    </th>
-                  ))}
+                  {DEALER_COLS.map(d => <th key={d} scope="col">{DEALER_LABELS[d]}</th>)}
                 </tr>
               </thead>
               <tbody>
-                {rows.map(row => {
-                  const rowData = chart[row.key] ?? {};
+                {(tab.id === 'hard' ? HARD_ROWS : tab.id === 'soft' ? SOFT_ROWS : PAIR_ROWS).map(row => {
+                  const rowData = strategy[tab.id][row.key] ?? {};
                   return (
                     <tr key={row.key}>
-                      <td
-                        className="text-white/85 font-black text-center"
-                        style={{
-                          fontSize: 'var(--chart-cell-font)',
-                          padding: '3px 6px',
-                          background: 'rgba(255,255,255,0.07)',
-                          borderRadius: '7px',
-                          letterSpacing: '0.02em',
-                        }}
-                      >
-                        {row.label}
-                      </td>
+                      <th scope="row">{row.label}</th>
                       {DEALER_COLS.map(d => {
                         const rawAction = rowData[d];
-                        if (rawAction === undefined) {
-                          return <td key={d} />;
-                        }
+                        if (rawAction === undefined) return <td key={d} />;
                         return (
-                          <td key={d} className="p-[3px]">
+                          <td key={d}>
                             <ChartCell
                               rawAction={rawAction}
                               rules={rules}
-                              handType={activeTab}
+                              handType={tab.id}
                               playerTotal={row.key}
                               dealerUp={d}
-                              showDeviations={showDeviations && canShowDeviations}
+                              showDeviations={deviationsOn}
                               deviationMap={deviationMap}
                             />
                           </td>
@@ -342,55 +220,23 @@ export default function StrategyChartModal({ isOpen, onClose, rules }: Props) {
                 })}
               </tbody>
             </table>
-          </motion.div>
-        </AnimatePresence>
-      </div>
-
-      {/* Legend */}
-      <div
-        className="shrink-0 flex flex-wrap items-center gap-x-6 gap-y-3"
-        style={{
-          padding: 'var(--space-md) var(--modal-padding-x)',
-          borderTop: '1px solid rgba(255,255,255,0.07)',
-        }}
-      >
-        {LEGEND.map(([key, name]) => (
-          <div key={key} className="flex items-center gap-2.5">
-            <div
-              className="flex items-center justify-center font-black text-white rounded-md"
-              style={{
-                width: 'var(--chart-legend-size)', height: 'var(--chart-legend-size)',
-                background: ACTION_CONFIG[key].bg,
-                fontSize: 'var(--chart-cell-font)',
-              }}
-            >
-              {key}
-            </div>
-            <span className="text-white/50 text-sm font-semibold">{name}</span>
-          </div>
+          </TabsPanel>
         ))}
-        {showDeviations && canShowDeviations && (
-          <div className="flex items-center gap-2.5">
-            <div
-              className="flex items-center justify-center font-black rounded-md"
-              style={{
-                width: 'var(--chart-legend-size)', height: 'var(--chart-legend-size)',
-                background: 'rgba(71,85,105,0.95)',
-                color: '#ffeb3b',
-                fontSize: 'var(--chart-cell-font)',
-              }}
-            >
-              #
-            </div>
-            <span className="text-white/50 text-sm font-semibold">Deviation Index</span>
-          </div>
+      </Tabs>
+
+      <ul className="chart-legend">
+        {LEGEND.map(([key, name]) => (
+          <li key={key}><span className="cell cell-key" data-action={key}>{key}</span>{name}</li>
+        ))}
+        {deviationsOn && (
+          <li><span className="cell cell-key cell-dev" data-action="H">#</span>Deviation Index</li>
         )}
-      </div>
+      </ul>
     </Modal>
   );
 }
 
-/* ── Individual chart cell ── */
+/* Individual chart cell */
 
 interface ChartCellProps {
   rawAction: ChartAction;
@@ -404,69 +250,21 @@ interface ChartCellProps {
 
 function ChartCell({ rawAction, rules, handType, playerTotal, dealerUp, showDeviations, deviationMap }: ChartCellProps) {
   const resolved = resolveAction(rawAction, rules);
-  const cfg = ACTION_CONFIG[resolved];
 
   // Check for deviations on this cell
   const deviationKey = `${handType}:${playerTotal}:${dealerUp}`;
   const devs = showDeviations ? deviationMap.get(deviationKey) : undefined;
   const effectiveDevs = devs?.filter(d => isEffectiveDeviation(d, rawAction, rules));
-  const hasDeviation = effectiveDevs && effectiveDevs.length > 0;
 
-  if (!hasDeviation) {
-    // Normal cell — base action
-    return (
-      <div
-        className="flex items-center justify-center font-black text-white rounded-md"
-        style={{
-          height: 'var(--chart-cell-h)',
-          background: cfg.bg,
-          fontSize: 'var(--chart-cell-font)',
-          letterSpacing: '0.04em',
-        }}
-      >
-        {resolved}
-      </div>
-    );
+  if (!effectiveDevs || effectiveDevs.length === 0) {
+    return <div className="cell" data-action={resolved}>{resolved}</div>;
   }
 
-  // Deviation cell — lighter shade + glow border
-  if (effectiveDevs.length === 1) {
-    const dev = effectiveDevs[0];
-    const devResolved = resolveAction(dev.action, rules);
-    const devCfg = ACTION_CONFIG[devResolved];
-    return (
-      <div
-        className="dev-cell flex items-center justify-center font-black rounded-md"
-        style={{
-          height: 'var(--chart-cell-h)',
-          background: devCfg.devBg,
-          fontSize: 'var(--chart-cell-font)',
-          color: '#ffeb3b',
-          letterSpacing: '0.02em',
-        }}
-      >
-        {formatIndex(dev.threshold, dev.direction, dev.usesRunningCount)}
-      </div>
-    );
-  }
-
-  // Two deviations — stack them, color by the higher-threshold deviation
+  // One index, or two stacked, coloured by the higher-threshold deviation
   const sorted = [...effectiveDevs].sort((a, b) => a.threshold - b.threshold);
   const primaryDev = sorted[sorted.length - 1];
-  const devResolved = resolveAction(primaryDev.action, rules);
-  const devCfg = ACTION_CONFIG[devResolved];
   return (
-    <div
-      className="dev-cell flex flex-col items-center justify-center font-black rounded-md"
-      style={{
-        height: 'var(--chart-cell-h)',
-        background: devCfg.devBg,
-        fontSize: 'calc(var(--chart-cell-font) * 0.78)',
-        color: '#ffeb3b',
-        lineHeight: '1.1',
-        gap: '1px',
-      }}
-    >
+    <div className={`cell cell-dev ${sorted.length > 1 ? 'cell-dev-multi' : ''}`} data-action={resolveAction(primaryDev.action, rules)}>
       {sorted.map((dev, i) => (
         <span key={i}>{formatIndex(dev.threshold, dev.direction, dev.usesRunningCount)}</span>
       ))}

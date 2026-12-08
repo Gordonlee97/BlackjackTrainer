@@ -1,5 +1,6 @@
-import { useEffect, type CSSProperties, type ReactNode } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import type { CSSProperties, ReactNode } from 'react';
+import { Dialog, DialogBackdrop, DialogContent } from '@ui-sdk/react/dialog';
+import { X } from 'lucide-react';
 
 interface ModalProps {
   isOpen: boolean;
@@ -9,80 +10,42 @@ interface ModalProps {
   onClose?: () => void;
   /** Panel width, e.g. 'min(92vw, 720px)'. */
   width: string;
-  maxHeight?: string;
-  /** Extra classes / styles for the panel (layout, padding). */
+  /** Where focus starts, as a selector. Defaults to the first control. */
+  initialFocus?: string;
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
 }
 
-/**
- * Shared modal shell: backdrop, panel chrome, enter/exit motion and Escape-to-close.
- * Motion follows the project rule for modals — 150ms, no spring.
- */
-export default function Modal({ isOpen, label, onClose, width, maxHeight, className = '', style, children }: ModalProps) {
-  useEffect(() => {
-    if (!isOpen || !onClose) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [isOpen, onClose]);
-
+/** Shared modal shell on ui-sdk's Dialog. Motion is CSS: 150ms, no spring (project rule). */
+export default function Modal({ isOpen, label, onClose, width, initialFocus, className = '', style, children }: ModalProps) {
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
-        >
-          <div
-            className="absolute inset-0 backdrop-blur-sm"
-            style={{ background: 'var(--surface-overlay)' }}
-            onClick={onClose}
-          />
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label={label}
-            className={`relative ${className}`}
-            style={{
-              width,
-              maxHeight,
-              background: 'var(--modal-bg)',
-              border: '1px solid var(--border-light)',
-              borderRadius: 'var(--radius-xl)',
-              boxShadow: 'var(--shadow-modal)',
-              ...style,
-            }}
-            initial={{ scale: 0.97, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.97, opacity: 0 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-          >
-            {children}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <Dialog open={isOpen} onOpenChange={open => { if (!open) onClose?.(); }} dismissible={!!onClose}>
+      <DialogBackdrop className="modal-backdrop" />
+      <DialogContent aria-label={label} initialFocus={initialFocus} className={`modal ${className}`} style={{ width, ...style }}>
+        {children}
+      </DialogContent>
+    </Dialog>
   );
 }
 
-/** The ✕ button used in every modal header. 44px hit target. */
-export function ModalCloseButton({ onClick, className = '', style }: { onClick: () => void; className?: string; style?: CSSProperties }) {
+/** The close button used in modal headers. 44px hit target. */
+export function ModalCloseButton({ onClick, className = '' }: { onClick: () => void; className?: string }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label="Close"
-      className={`w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-white/30 hover:text-white/70 hover:bg-white/5 transition-colors ${className}`}
-      style={{ fontSize: 'var(--text-xl)', ...style }}
-    >
-      ✕
+    <button type="button" onClick={onClick} aria-label="Close" className={`icon-btn ${className}`}>
+      <X aria-hidden="true" />
     </button>
+  );
+}
+
+export function ModalHeader({ title, subtitle, onClose }: { title: string; subtitle?: string; onClose: () => void }) {
+  return (
+    <header className="modal-header">
+      <div>
+        <h2 className="modal-title">{title}</h2>
+        {subtitle && <p className="modal-subtitle">{subtitle}</p>}
+      </div>
+      <ModalCloseButton onClick={onClose} />
+    </header>
   );
 }

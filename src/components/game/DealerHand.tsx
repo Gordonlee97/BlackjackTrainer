@@ -15,18 +15,25 @@ interface DealerHandProps {
 }
 
 export default function DealerHand({ hand, holeCardRevealed, showHandTotals, settleBounce, suspense, sweeping }: DealerHandProps) {
-  if (hand.cards.length === 0) return null;
-
-  const isSettled = hand.isComplete;
+  if (hand.cards.length === 0) {
+    return (
+      <div className="hand">
+        <p className="hand-label">Dealer</p>
+        <div className="card-spot" aria-hidden="true">
+          <span className="spot-card" />
+          <span className="spot-card" />
+        </div>
+        <div className={`total-slot ${showHandTotals ? '' : 'hidden'}`} />
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col items-center gap-4">
-      <div className="text-sm font-bold text-white/50 tracking-[0.25em] uppercase" style={{ opacity: sweeping ? 0 : 1, transition: 'opacity 0.15s' }}>
-        Dealer
-      </div>
+    <div className="hand">
+      <p className={`hand-label ${sweeping ? 'faded' : ''}`}>Dealer</p>
       <LayoutGroup>
         <motion.div
-          className="flex items-center justify-center"
+          className={`card-row ${suspense ? 'card-row-suspense' : ''}`}
           animate={
             settleBounce
               ? { y: [0, -3, 0], scale: [1, 1.008, 1] }
@@ -39,10 +46,6 @@ export default function DealerHand({ hand, holeCardRevealed, showHandTotals, set
               ? { duration: 0.15, ease: 'easeOut' }
               : { type: 'spring', stiffness: 200, damping: 25 }
           }
-          style={{
-            filter: suspense ? 'drop-shadow(0 8px 24px rgba(0,0,0,0.5))' : 'none',
-            transition: 'filter 0.4s ease',
-          }}
         >
           {hand.cards.map((card, i) => (
             <Card
@@ -51,7 +54,7 @@ export default function DealerHand({ hand, holeCardRevealed, showHandTotals, set
               index={i}
               delay={i < 2 ? i * 0.2 : 0}
               smoothLayout
-              settled={isSettled}
+              settled={hand.isComplete}
               dealId={100 + i}
               sweeping={sweeping}
               sweepDelay={i * 0.06}
@@ -59,9 +62,11 @@ export default function DealerHand({ hand, holeCardRevealed, showHandTotals, set
           ))}
         </motion.div>
       </LayoutGroup>
-      <div style={{ opacity: sweeping ? 0 : 1, transition: 'opacity 0.15s' }}>
-        {showHandTotals && <HandTotal cards={hand.cards} hideHole={!holeCardRevealed} />}
-      </div>
+      {showHandTotals && (
+        <div className={`total-slot ${sweeping ? 'faded' : ''}`}>
+          <HandTotal cards={hand.cards} hideHole={!holeCardRevealed} />
+        </div>
+      )}
     </div>
   );
 }

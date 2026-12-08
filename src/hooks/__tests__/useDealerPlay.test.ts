@@ -47,7 +47,7 @@ describe('useDealerPlay', () => {
     expect(s.dealerHand.cards.map(c => c.rank)).toEqual(['6', '10', '5']);
     expect(s.playerHands[0].result).toBe('lose');
     expect(s.balance).toBe(90);
-    expect(s.message).toBe('Dealer has 21');
+    expect(s.message).toBe('Dealer wins, 21 against your 18');
     expect(useCountStore.getState().runningCount).toBe(2); // hole 6 and drawn 5
   });
 

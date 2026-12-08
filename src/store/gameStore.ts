@@ -3,6 +3,7 @@ import type { Card, GameState, HandState } from '../engine/types';
 import { createShoe, drawCard, needsReshuffle } from '../engine/shoe';
 import { handValue, isBlackjack, isBust, isPair } from '../engine/hand';
 import { settleHand, calculatePayout, handStake } from '../engine/payout';
+import { describeOutcome } from '../engine/outcome';
 import type { RuleSet } from '../strategy/types';
 import { useCountStore } from './countStore';
 import { generate as generateDrill } from '../strategy/deviationDrill';
@@ -565,9 +566,6 @@ export function playDealerSteps(store: GameStore): DealerStep[] {
     totalReturned += handStake(hand) + calculatePayout(hand);
   }
 
-  const dealerTotal = handValue(currentCards).total;
-  const dealerBusted = isBust(currentCards);
-
   steps.push({
     state: {
       shoe,
@@ -576,9 +574,7 @@ export function playDealerSteps(store: GameStore): DealerStep[] {
       balance: store.balance + totalReturned,
       phase: 'complete',
       dealerHoleCardRevealed: true,
-      message: dealerBusted
-        ? `Dealer busts with ${dealerTotal}!`
-        : `Dealer has ${dealerTotal}`,
+      message: describeOutcome(playerHands, currentCards),
     },
     countCards: [],
   });

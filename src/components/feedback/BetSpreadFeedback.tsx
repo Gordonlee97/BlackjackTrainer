@@ -12,11 +12,7 @@ function formatTC(tc: number): string {
   return String(tc);
 }
 
-function verdictIcon(v: BetEvaluation['verdict']): string {
-  if (v === 'ok') return '✓';
-  if (v === 'low') return '↓';
-  return '↑';
-}
+const VERDICT_ICONS: Record<BetEvaluation['verdict'], string> = { ok: '✓', low: '↓', high: '↑' };
 
 export function BetSpreadFeedback({ betTimeTC, decisionTC, evaluation }: Props) {
   const { recommended, actualUnits, verdict } = evaluation;
@@ -31,17 +27,11 @@ export function BetSpreadFeedback({ betTimeTC, decisionTC, evaluation }: Props) 
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.15, ease: 'linear' }}
-      className="inline-flex items-center rounded-full font-medium"
-      style={{
-        padding: '10px 28px',
-        background: 'rgba(251, 191, 36, 0.15)',
-        border: '1px solid rgba(251, 191, 36, 0.45)',
-        color: 'var(--color-text-primary, #f5f5f5)',
-        fontSize: 'var(--font-sm, 14px)',
-      }}
+      className="bet-feedback"
+      data-verdict={verdict}
     >
-      Bet at TC {formatTC(betTimeTC)} • rec {recText} • you bet {actualUnits}u {verdictIcon(verdict)}
-      {tcDelta && <span style={{ opacity: 0.7, marginLeft: 10 }}>— decided at TC {formatTC(decisionTC!)}</span>}
+      Bet at TC {formatTC(betTimeTC)} • rec {recText} • you bet {actualUnits}u {VERDICT_ICONS[verdict]}
+      {tcDelta && <span className="bet-feedback-delta">— decided at TC {formatTC(decisionTC!)}</span>}
     </motion.div>
   );
 }

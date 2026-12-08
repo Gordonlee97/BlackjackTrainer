@@ -25,28 +25,8 @@ export default function HandTotal({ cards, hideHole }: HandTotalProps) {
     display = String(hv.total);
   }
 
-  const colorClasses = bust
-    ? 'bg-red-600 text-white'
-    : hv.total === 21
-    ? 'bg-yellow-400 text-black'
-    : 'bg-black/50 text-white';
-
-  const glowShadow = bust
-    ? '0 0 16px rgba(220,38,38,0.3)'
-    : hv.total === 21
-    ? '0 0 20px rgba(250,204,21,0.35)'
-    : 'none';
-
   return (
-    <span
-      className={`inline-block font-black rounded-full tracking-wide whitespace-nowrap ${colorClasses}`}
-      style={{
-        padding: 'var(--badge-padding)',
-        fontSize: 'var(--badge-font)',
-        border: '1px solid var(--border-subtle)',
-        boxShadow: glowShadow,
-      }}
-    >
+    <span className="total" data-state={bust ? 'bust' : hv.total === 21 ? 'max' : 'normal'}>
       {display}
     </span>
   );

@@ -1,10 +1,8 @@
 import { useState } from 'react';
-import Modal, { ModalCloseButton } from '../shared/Modal';
-import { useSettingsStore } from '../../store/settingsStore';
+import { ArrowLeft } from 'lucide-react';
+import Modal, { ModalHeader } from '../shared/Modal';
+import RuleSettings, { SettingsSection } from '../shared/RuleSettings';
 import { useStatsStore } from '../../store/statsStore';
-import { deckCountChange, deviationsChange, deviationsPracticeChange, showCountChange } from '../../store/ruleChanges';
-import CustomSelect from '../shared/CustomSelect';
-import type { RuleSet } from '../../strategy/types';
 
 interface Props {
   isOpen: boolean;
@@ -13,375 +11,38 @@ interface Props {
 }
 
 export default function SettingsModal({ isOpen, onClose, onBackToMenu }: Props) {
-  const { rules, setRules } = useSettingsStore();
   const resetStats = useStatsStore(s => s.reset);
   const [confirmReset, setConfirmReset] = useState(false);
 
   return (
-    <Modal isOpen={isOpen} label="Settings" onClose={onClose} width="min(92vw, 720px)" maxHeight="85vh" className="flex flex-col">
-      {/* ── Header ── */}
-      <div
-        className="shrink-0 flex items-center justify-between"
-        style={{
-          padding: 'var(--space-xl) var(--modal-padding-x) var(--space-lg) var(--modal-padding-x)',
-          borderBottom: '1px solid rgba(255,255,255,0.07)',
-        }}
-      >
-        <h2 className="text-white font-black tracking-wide" style={{ fontSize: 'var(--modal-title-font)' }}>Settings</h2>
-        <ModalCloseButton onClick={onClose} />
-      </div>
+    <Modal isOpen={isOpen} label="Settings" onClose={onClose} width="min(94vw, 640px)">
+      <ModalHeader title="Settings" subtitle="Changes apply on the next hand" onClose={onClose} />
 
-      {/* ── Scrollable content ── */}
-      <div
-        className="overflow-y-auto flex-1"
-        style={{ padding: 'var(--space-xl) var(--modal-padding-x)' }}
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
+      <div className="modal-body settings-stack">
+        <RuleSettings />
 
-          {/* Game Rules */}
-          <Section label="Game Rules">
-            <SelectRow
-              label="Number of Decks"
-              value={String(rules.numDecks)}
-              options={
-                rules.deviationsPracticeMode
-                  ? [
-                      { value: '4', label: '4 Decks' },
-                      { value: '6', label: '6 Decks' },
-                      { value: '8', label: '8 Decks' },
-                    ]
-                  : [
-                      { value: '1', label: '1 Deck' },
-                      { value: '2', label: '2 Decks' },
-                      { value: '4', label: '4 Decks' },
-                      { value: '6', label: '6 Decks' },
-                      { value: '8', label: '8 Decks' },
-                    ]
-              }
-              onChange={v => setRules(deckCountChange(Number(v) as RuleSet['numDecks']))}
-            />
-            <SelectRow
-              label="Dealer Soft 17"
-              value={rules.dealerHitsSoft17 ? 'hit' : 'stand'}
-              options={[
-                { value: 'stand', label: 'Stand on Soft 17 (S17)' },
-                { value: 'hit',   label: 'Hit on Soft 17 (H17)' },
-              ]}
-              onChange={v => setRules({ dealerHitsSoft17: v === 'hit' })}
-            />
-            <ToggleRow label="Surrender Allowed"        checked={rules.surrenderAllowed} onChange={v => setRules({ surrenderAllowed: v })} />
-            <ToggleRow label="Double After Split (DAS)" checked={rules.dasAllowed}       onChange={v => setRules({ dasAllowed: v })} />
-            <ToggleRow label="Hit Split Aces"           checked={rules.hitSplitAces}     onChange={v => setRules({ hitSplitAces: v })} />
-            <ToggleRow label="Resplit Aces"             checked={rules.resplitAces}      onChange={v => setRules({ resplitAces: v })} last />
-          </Section>
-
-          {/* Training */}
-          <Section label="Training">
-            <SelectRow
-              label="Practice Mode"
-              value={rules.practiceMode}
-              options={[
-                { value: 'all',    label: 'All Hands' },
-                { value: 'hard',   label: 'Hard Totals Only' },
-                { value: 'soft',   label: 'Soft Totals Only' },
-                { value: 'splits', label: 'Splits Only' },
-              ]}
-              onChange={v => setRules({ practiceMode: v as RuleSet['practiceMode'] })}
-            />
-            <SelectRow
-              label="Wrong Move"
-              value={rules.wrongMoveAction}
-              options={[
-                { value: 'execute', label: 'Show feedback, play move' },
-                { value: 'block',   label: 'Block until correct move' },
-              ]}
-              onChange={v => setRules({ wrongMoveAction: v as RuleSet['wrongMoveAction'] })}
-            />
-            <ToggleRow
-              label="Use Deviations"
-              checked={rules.useDeviations}
-              disabled={rules.deviationsPracticeMode}
-              disabledTitle="Required for deviations practice"
-              onChange={v => setRules(deviationsChange(v, rules))}
-            />
-            <ToggleRow
-              label="Deviations Practice"
-              subtext="Pre-selected hands with fabricated counts. Drills deviation recognition and bet spread together."
-              checked={rules.deviationsPracticeMode}
-              onChange={v => setRules(deviationsPracticeChange(v, rules))}
-              last={!rules.deviationsPracticeMode}
-            />
-            {rules.deviationsPracticeMode && (
-              <SelectRow
-                label="Bet Unit"
-                value={String(rules.betUnit)}
-                options={[5, 10, 25, 50, 100].map(v => ({ value: String(v), label: `$${v}` }))}
-                onChange={v => setRules({ betUnit: Number(v) as RuleSet['betUnit'] })}
-                last
-              />
+        <SettingsSection title="Data">
+          <div className="setting-row">
+            <span className="setting-label">{confirmReset ? 'Reset every stat?' : 'Reset All Stats'}</span>
+            {confirmReset ? (
+              <div className="button-pair">
+                <button type="button" className="btn btn-danger-solid" onClick={() => { resetStats(); setConfirmReset(false); }}>Confirm</button>
+                <button type="button" className="btn" onClick={() => setConfirmReset(false)}>Cancel</button>
+              </div>
+            ) : (
+              <button type="button" className="btn btn-danger" onClick={() => setConfirmReset(true)}>Reset</button>
             )}
-          </Section>
-
-          {/* Display */}
-          <Section label="Display">
-            <ToggleRow label="Show Hand Totals" checked={rules.showHandTotals} onChange={v => setRules({ showHandTotals: v })} />
-            <SelectRow
-              label="Running Count (Hi-Lo)"
-              value={rules.showCount}
-              options={
-                rules.deviationsPracticeMode
-                  ? [
-                      { value: 'always', label: 'Always Visible' },
-                      { value: 'hover',  label: 'Hover to Reveal' },
-                    ]
-                  : [
-                      { value: 'off',    label: 'Off' },
-                      { value: 'always', label: 'Always Visible' },
-                      { value: 'hover',  label: 'Hover to Reveal' },
-                    ]
-              }
-              onChange={v => setRules(showCountChange(v as RuleSet['showCount']))}
-              last
-            />
-          </Section>
-
-          {/* Audio */}
-          <Section label="Audio">
-            <SliderRow
-              label="Sound Volume"
-              value={rules.soundVolume}
-              onChange={v => setRules({ soundVolume: v })}
-              last
-            />
-          </Section>
-
-          {/* Data */}
-          <Section label="Data">
-            <div
-              className="flex items-center justify-between"
-              style={{ padding: 'var(--row-padding)' }}
-            >
-              <span style={{ color: 'rgba(255,255,255,0.75)', fontSize: 'var(--text-base)', fontWeight: 500 }}>Reset All Stats</span>
-              {!confirmReset ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(true)}
-                  className="cursor-pointer"
-                  style={{
-                    padding: '10px 24px',
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    color: 'rgba(239,68,68,0.85)',
-                    background: 'rgba(239,68,68,0.10)',
-                    border: '1px solid rgba(239,68,68,0.20)',
-                    borderRadius: '12px',
-                    transition: 'background 0.15s',
-                  }}
-                  onMouseEnter={e => (e.currentTarget.style.background = 'rgba(239,68,68,0.18)')}
-                  onMouseLeave={e => (e.currentTarget.style.background = 'rgba(239,68,68,0.10)')}
-                >
-                  Reset
-                </button>
-              ) : (
-                <div className="flex items-center gap-3">
-                  <span style={{ color: 'rgba(255,255,255,0.45)', fontSize: '13px', fontWeight: 500 }}>Are you sure?</span>
-                  <button
-                    type="button"
-                    onClick={() => { resetStats(); setConfirmReset(false); }}
-                    className="cursor-pointer"
-                    style={{
-                      padding: '10px 20px',
-                      fontSize: '14px',
-                      fontWeight: 700,
-                      color: 'white',
-                      background: 'rgba(239,68,68,0.65)',
-                      border: '1px solid rgba(239,68,68,0.5)',
-                      borderRadius: '12px',
-                      transition: 'background 0.15s',
-                    }}
-                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(239,68,68,0.8)')}
-                    onMouseLeave={e => (e.currentTarget.style.background = 'rgba(239,68,68,0.65)')}
-                  >
-                    Confirm
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmReset(false)}
-                    className="cursor-pointer"
-                    style={{
-                      padding: '10px 16px',
-                      fontSize: '14px',
-                      fontWeight: 600,
-                      color: 'rgba(255,255,255,0.5)',
-                      background: 'rgba(255,255,255,0.06)',
-                      border: '1px solid rgba(255,255,255,0.10)',
-                      borderRadius: '12px',
-                      transition: 'background 0.15s',
-                    }}
-                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.10)')}
-                    onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.06)')}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              )}
-            </div>
-          </Section>
-
-        </div>
+          </div>
+        </SettingsSection>
       </div>
 
-      {/* ── Footer ── */}
-      <div
-        className="shrink-0 flex items-center justify-between"
-        style={{
-          padding: 'var(--space-md) var(--modal-padding-x) var(--space-lg) var(--modal-padding-x)',
-          borderTop: '1px solid rgba(255,255,255,0.07)',
-        }}
-      >
-        <p className="text-white/30 text-sm">Changes apply on the next hand</p>
-        <button
-          onClick={onBackToMenu}
-          className="text-white/35 hover:text-white/65 transition-colors text-sm font-semibold underline underline-offset-2"
-        >
+      <footer className="modal-footer">
+        <button type="button" className="btn" onClick={onBackToMenu}>
+          <ArrowLeft aria-hidden="true" />
           Back to Menu
         </button>
-      </div>
+        <button type="button" className="btn btn-primary" onClick={onClose}>Done</button>
+      </footer>
     </Modal>
-  );
-}
-
-/* ── Section wrapper ── */
-
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <p
-        className="uppercase tracking-[0.18em]"
-        style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'rgba(255,255,255,0.4)', marginBottom: 'var(--space-sm)' }}
-      >
-        {label}
-      </p>
-      <div
-        style={{
-          background: 'rgba(0,0,0,0.25)',
-          border: '1px solid rgba(255,255,255,0.08)',
-          borderRadius: '16px',
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
-
-/* ── Row components ── */
-
-function SelectRow({ label, value, options, onChange, last }: {
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (v: string) => void;
-  last?: boolean;
-}) {
-  return (
-    <div
-      className="flex items-center justify-between"
-      style={{
-        padding: 'var(--row-padding)',
-        borderBottom: last ? 'none' : '1px solid rgba(255,255,255,0.06)',
-      }}
-    >
-      <span style={{ color: 'rgba(255,255,255,0.75)', fontSize: 'var(--text-base)', fontWeight: 500 }}>{label}</span>
-      <CustomSelect value={value} options={options} onChange={onChange} />
-    </div>
-  );
-}
-
-function ToggleRow({ label, subtext, checked, onChange, last, disabled, disabledTitle }: {
-  label: string;
-  subtext?: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  last?: boolean;
-  disabled?: boolean;
-  disabledTitle?: string;
-}) {
-  return (
-    <div
-      className={`flex items-center justify-between ${disabled ? '' : 'cursor-pointer hover:bg-white/[0.02]'} transition-colors`}
-      style={{
-        padding: 'var(--row-padding)',
-        borderBottom: last ? 'none' : '1px solid rgba(255,255,255,0.06)',
-        opacity: disabled ? 0.35 : 1,
-      }}
-      title={disabled ? disabledTitle : undefined}
-      onClick={() => !disabled && onChange(!checked)}
-    >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: subtext ? '4px' : 0 }}>
-        <span style={{ color: 'rgba(255,255,255,0.75)', fontSize: 'var(--text-base)', fontWeight: 500 }}>{label}</span>
-        {subtext && (
-          <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '13px', fontWeight: 400, maxWidth: '320px' }}>{subtext}</span>
-        )}
-      </div>
-      <div
-        className="relative shrink-0 transition-all duration-200"
-        style={{
-          width: 'var(--toggle-w)', height: 'var(--toggle-h)',
-          marginLeft: 'var(--space-md)',
-          borderRadius: 9999,
-          background: checked && !disabled ? 'rgba(245,158,11,0.55)' : 'rgba(255,255,255,0.1)',
-          border: checked && !disabled ? '1.5px solid rgba(245,158,11,0.7)' : '1.5px solid rgba(255,255,255,0.12)',
-          boxShadow: checked && !disabled ? '0 0 12px rgba(245,158,11,0.25)' : 'none',
-        }}
-      >
-        <span
-          className="absolute transition-transform duration-200"
-          style={{
-            top: 'var(--toggle-inset)', left: 'var(--toggle-inset)',
-            width: 'var(--toggle-knob)', height: 'var(--toggle-knob)',
-            borderRadius: 9999,
-            background: checked && !disabled ? '#f59e0b' : 'rgba(255,255,255,0.4)',
-            transform: checked && !disabled ? 'translateX(calc(var(--toggle-w) - var(--toggle-knob) - var(--toggle-inset) * 2))' : 'translateX(0)',
-            boxShadow: '0 1px 4px rgba(0,0,0,0.4)',
-          }}
-        />
-      </div>
-    </div>
-  );
-}
-
-function SliderRow({ label, value, onChange, last }: {
-  label: string;
-  value: number;
-  onChange: (v: number) => void;
-  last?: boolean;
-}) {
-  return (
-    <div
-      className="flex items-center justify-between"
-      style={{
-        padding: 'var(--row-padding)',
-        gap: '24px',
-        borderBottom: last ? 'none' : '1px solid rgba(255,255,255,0.06)',
-      }}
-    >
-      <span className="shrink-0" style={{ color: 'rgba(255,255,255,0.75)', fontSize: 'var(--text-base)', fontWeight: 500 }}>{label}</span>
-      <div className="flex items-center gap-4" style={{ minWidth: 'clamp(160px, 20vw, 220px)' }}>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          value={value}
-          onChange={e => onChange(Number(e.target.value))}
-          className="flex-1 h-2 rounded-full appearance-none cursor-pointer"
-          style={{
-            background: `linear-gradient(to right, #f59e0b ${value}%, rgba(255,255,255,0.12) ${value}%)`,
-            accentColor: '#f59e0b',
-          }}
-        />
-        <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '14px', fontWeight: 600, width: '40px', textAlign: 'right' }}>{value}%</span>
-      </div>
-    </div>
   );
 }
