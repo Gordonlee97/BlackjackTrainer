@@ -87,7 +87,7 @@ describe('useNaturalReveal', () => {
     const s = useGameStore.getState();
     expect(s.playerHands[0].result).toBe('lose');
     expect(s.balance).toBe(90);
-    expect(s.message).toBe('Dealer has Blackjack');
+    expect(s.message).toBe("Dealer's Blackjack beats your 18");
     expect(useCountStore.getState().runningCount).toBe(-1); // the hole K only
   });
 

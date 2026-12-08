@@ -79,10 +79,13 @@
 .icon-btn svg { width: 20px; height: 20px; }
 
 @keyframes cta-glow {
-  0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 0 #6f4d17, 0 8px 22px rgba(224, 180, 90, 0.22); }
-  50%      { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 0 #6f4d17, 0 8px 38px rgba(224, 180, 90, 0.5); }
+  50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 0 #6f4d17, 0 0 0 5px rgba(244, 213, 138, 0.35), 0 0 52px 10px rgba(244, 213, 138, 0.75); }
 }
-.cta-pulse { animation: cta-glow 3s ease-in-out infinite; }
+/* The resting glow stays visible when reduced motion stops the pulse */
+.cta-pulse {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 0 #6f4d17, 0 0 0 3px rgba(244, 213, 138, 0.2), 0 0 28px 4px rgba(244, 213, 138, 0.45);
+  animation: cta-glow 2.2s ease-in-out infinite;
+}
 
 .cta-shine::after {
   content: '';

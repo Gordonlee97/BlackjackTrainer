@@ -3,18 +3,13 @@ import { useGameStore } from '../store/gameStore';
 import type { NaturalInfo } from '../store/gameStore';
 import { useCountStore } from '../store/countStore';
 import { calculatePayout } from '../engine/payout';
+import { describeOutcome } from '../engine/outcome';
 import type { GamePhase } from '../engine/types';
 
 // Let the deal animation land before the hole card flips
 const REVEAL_AT = 1200;
 // Let the flip animation play before the hand settles
 const SETTLE_AT = 2000;
-
-const NATURAL_MESSAGES = {
-  blackjack: 'Blackjack! You win!',
-  push: 'Push — both have Blackjack',
-  lose: 'Dealer has Blackjack',
-} as const;
 
 /** Dramatic natural reveal: the cards deal normally, then the hole card flips, then the hand settles. */
 export function useNaturalReveal(phase: GamePhase, pendingNatural: NaturalInfo | null) {
@@ -36,7 +31,7 @@ export function useNaturalReveal(phase: GamePhase, pendingNatural: NaturalInfo |
 
     timers.push(setTimeout(() => {
       const s = useGameStore.getState();
-      const result: keyof typeof NATURAL_MESSAGES = playerHasNatural ? (dealerHasNatural ? 'push' : 'blackjack') : 'lose';
+      const result = playerHasNatural ? (dealerHasNatural ? 'push' as const : 'blackjack' as const) : 'lose' as const;
       const settledPlayer = { ...s.playerHands[0], isComplete: true, result };
       const payout = calculatePayout(settledPlayer);
 
@@ -46,7 +41,7 @@ export function useNaturalReveal(phase: GamePhase, pendingNatural: NaturalInfo |
         balance: s.balance + settledPlayer.bet + payout,
         phase: 'complete',
         pendingNatural: null,
-        message: NATURAL_MESSAGES[result],
+        message: describeOutcome([settledPlayer], s.dealerHand.cards),
       });
     }, SETTLE_AT));
 

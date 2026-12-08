@@ -116,13 +116,13 @@
   /* How far the floating payout text rises — plain px, Framer Motion reads it as a keyframe */
   --payout-rise: -70px;
 
-  /* ── Badge (result & hand total) ── */
+  /* ── Hand total badge ── */
   --badge-pad-y: clamp(6px, min(0.9vw, 1vh), 12px);
   --badge-padding: var(--badge-pad-y) clamp(14px, min(2.2vw, 2.5vh), 32px);
   --badge-font: clamp(0.95rem, min(1.25vw, 1.9vh), 1.45rem);
-  /* Text line + padding + border, so a badge appearing never moves the table */
+  /* Text line + padding + border, so a total appearing never moves the table */
   --badge-slot-h: calc(var(--badge-font) * 1.15 + 2 * var(--badge-pad-y) + 2px);
-  --badge-offset-top: clamp(4px, 0.9vh, 12px);
+  --badge-offset-top: clamp(12px, 2vh, 22px);
 
   /* ── Toggle switch ── */
   --toggle-w: clamp(44px, 3.6vw, 52px);
@@ -209,6 +209,9 @@ body {
     --count-font: clamp(28px, 5vh, 44px);
   }
   .table-print { width: min(56%, 640px); }
+  /* Without these the "Hand N" labels of a split run up into the result message */
+  .player-area { padding-bottom: 0; }
+  .hand-label { margin-bottom: calc(6px - var(--badge-offset-top)); }
 }
 
 /* Short but wide: the five action buttons fit one row */
@@ -239,14 +242,15 @@ body {
     --cta-h: 48px;
     --spot-d: clamp(88px, 15vh, 130px);
 
-    /* Short rise that stays over the player's own cards */
+    /* Short rise that stays under the player's own hand */
     --payout-rise: -28px;
+    /* Small enough for two split payouts to sit side by side at 360px */
+    --payout-font: 21px;
   }
 
   .phase { padding-bottom: 14px; gap: 10px; }
   .action-buttons { gap: 10px; }
   .action-row { gap: 8px; }
-  .action-btn { gap: 5px; }
   .action-btn kbd { display: none; }
   .chip-rail { gap: 8px; }
   .chip-rail-spacer { width: 36px; }
@@ -255,22 +259,23 @@ body {
   .deal-funds { width: 44px; padding: 0; }
   .deal-funds span { display: none; }
 
-  /* Payout text — over the player's cards, centered without transform
-     (Framer Motion overrides transform, so stretch left/right and use auto margins).
-     Above the cards it ran into the dealer's hand on short phones. The dark pill
-     keeps it readable over white card faces. */
+  /* Payout text — in the free felt under the hand, so it covers neither the result
+     stamp nor the total, and starts low enough that its rise stops short of both.
+     Centered without transform (Framer Motion overrides it). */
   .payout-text {
     left: 0 !important;
     right: 0 !important;
-    top: 50% !important;
+    top: calc(100% + var(--badge-offset-top) + var(--badge-slot-h) + 30px) !important;
     bottom: auto !important;
     width: fit-content;
-    margin: calc(-0.6em - 10px) auto 0;
+    margin: 0 auto;
     padding: 10px 28px;
     line-height: 1.2;
     border-radius: 9999px;
     background: rgba(10, 20, 15, 0.88);
   }
+  /* The bet feedback takes the space below the hand, so the payout rides above the stamp */
+  .table-screen:has(.bet-feedback) .payout-text { top: -12px !important; }
 
   /* Top bar — icon-only buttons with a 44px tap target; stats are too wide */
   .topbar { padding: 0 12px; }
@@ -298,7 +303,7 @@ body {
    dealer zone sizes to its content and the player zone takes the rest ── */
 @media (max-width: 500px) and (max-height: 700px) {
   :root {
-    --badge-offset-top: 3px;
+    --badge-offset-top: 9px;
     --topbar-h: 52px;
     --divider-h: 30px;
     --controls-h: 130px;

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createAgent } from '@ui-sdk/react/agent';
 import Card from '../game/Card';
+import PlayerHand from '../game/PlayerHand';
 import RebuyModal from '../game/RebuyModal';
 import SettingsModal from '../game/SettingsModal';
 import StrategyModal from '../feedback/StrategyModal';
@@ -14,6 +15,25 @@ beforeEach(() => useSettingsStore.setState({ rules: DEFAULT_RULES }));
 afterEach(cleanup);
 
 const noop = () => {};
+
+const splitHand = (result: 'win' | 'lose') => ({
+  cards: [{ rank: '8' as const, suit: 'spades' as const, faceUp: true }, { rank: '9' as const, suit: 'hearts' as const, faceUp: true }],
+  bet: 10, isDoubled: false, isSplit: true, isComplete: true, result,
+});
+
+test('a losing split hand gets no winner glow when the other hand wins', () => {
+  const { container } = render(
+    <PlayerHand hand={splitHand('lose')} isActive={false} handIndex={1} totalHands={2} showHandTotals resultPayoff="win" />,
+  );
+  expect(container.querySelector('.card-row-won')).toBeNull();
+});
+
+test('a split hand that busted stays dimmed while the next one is played', () => {
+  const { container } = render(
+    <PlayerHand hand={splitHand('lose')} isActive={false} handIndex={0} totalHands={2} showHandTotals />,
+  );
+  expect(container.querySelector('.hand-waiting')).toBeTruthy();
+});
 
 test('settings are exposed as named switches and a slider, and a switch changes the rule', () => {
   render(<SettingsModal isOpen onClose={noop} onBackToMenu={noop} />);

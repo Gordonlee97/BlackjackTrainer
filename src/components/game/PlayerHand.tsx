@@ -1,7 +1,7 @@
 import { motion, LayoutGroup } from 'framer-motion';
 import Card from './Card';
 import HandTotal from './HandTotal';
-import { calculatePayout, handStake } from '../../engine/payout';
+import { calculatePayout } from '../../engine/payout';
 import type { HandResult, HandState } from '../../engine/types';
 
 interface PlayerHandProps {
@@ -20,7 +20,7 @@ interface PlayerHandProps {
 }
 
 const RESULT_LABELS: Record<HandResult, string> = {
-  win: 'Win', blackjack: 'Blackjack!', lose: 'Lose', push: 'Push', surrender: 'Surrender',
+  win: 'You Win', blackjack: 'Blackjack!', lose: 'You Lose', push: 'Push', surrender: 'Surrender',
 };
 
 export default function PlayerHand({ hand, isActive, handIndex, totalHands, showHandTotals, settleBounce, lockedIn, resultPayoff, hideOverlays }: PlayerHandProps) {
@@ -28,13 +28,14 @@ export default function PlayerHand({ hand, isActive, handIndex, totalHands, show
 
   const showTurnMarker = isActive && !hand.isComplete;
   const payout = hand.result ? calculatePayout(hand) : 0;
-  const stake = handStake(hand);
   const bright = resultPayoff === 'win' || resultPayoff === 'blackjack';
   const dimmedByLock = lockedIn && !bright && resultPayoff !== 'push';
 
   // During split animation (1-card hands), don't dim either hand
   const isSplitAnimating = hand.isSplit && hand.cards.length === 1;
-  const waiting = !isActive && totalHands > 1 && !isSplitAnimating && hand.cards.length >= 2;
+  // Once the round settles every hand lights up; a hand that busted earlier stays dimmed until then
+  const waiting = !resultPayoff && !isActive && totalHands > 1 && !isSplitAnimating && hand.cards.length >= 2;
+  const won = hand.result === 'win' || hand.result === 'blackjack';
 
   return (
     <div className={`hand ${waiting ? 'hand-waiting' : ''}`}>
@@ -43,7 +44,7 @@ export default function PlayerHand({ hand, isActive, handIndex, totalHands, show
       <div className="payout-anchor">
         <LayoutGroup>
           <motion.div
-            className={`card-row ${dimmedByLock ? 'card-row-locked' : ''}`}
+            className={`card-row ${dimmedByLock ? 'card-row-locked' : ''} ${won ? 'card-row-won' : ''}`}
             animate={
               settleBounce
                 ? { y: [0, -3, 0], scale: [1, 1.008, 1] }
@@ -73,6 +74,21 @@ export default function PlayerHand({ hand, isActive, handIndex, totalHands, show
           </motion.div>
         </LayoutGroup>
 
+        {/* Stamped over the cards, so a result appearing never moves the table */}
+        {hand.result && (
+          <div className={`result-anchor ${hideOverlays ? 'faded' : ''}`}>
+            <motion.div
+              initial={{ opacity: 0, scale: 2.2, rotate: -16 }}
+              animate={{ opacity: 1, scale: 1, rotate: -6 }}
+              transition={{ type: 'spring', stiffness: 480, damping: 22, delay: 0.1 + handIndex * 0.12 }}
+              className="result"
+              data-result={hand.result}
+            >
+              {RESULT_LABELS[hand.result]}
+            </motion.div>
+          </div>
+        )}
+
         {/* Floating payout text */}
         {payout !== 0 && !hideOverlays && (
           <motion.span
@@ -96,30 +112,14 @@ export default function PlayerHand({ hand, isActive, handIndex, totalHands, show
         )}
       </div>
 
-      {/* Total + stake on one row — the stake doubles on Double and differs per split hand */}
+      {/* Keeps its height with totals off, so the cards sit in the same place */}
       <div className={`hand-meta ${hideOverlays ? 'faded' : ''}`}>
         {showHandTotals && <HandTotal cards={hand.cards} />}
-        {/* Anchored beside the total so the total stays centered under the cards */}
-        <span className={`stake ${showHandTotals ? 'stake-beside' : ''}`} aria-label={`Bet $${stake.toLocaleString()}`}>
-          ${stake.toLocaleString()}
-        </span>
       </div>
 
-      {/* Fixed-height slot for result badge OR turn marker — never changes size */}
-      <div className={`badge-slot ${hideOverlays ? 'faded' : ''}`}>
-        {hand.result ? (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.5 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 15, mass: 0.8 }}
-            className="result"
-            data-result={hand.result}
-          >
-            {RESULT_LABELS[hand.result]}
-          </motion.div>
-        ) : (
-          <div className={`turn-marker ${showTurnMarker ? '' : 'invisible'}`} aria-hidden="true" />
-        )}
+      {/* Fixed-height slot for the turn marker — never changes size */}
+      <div className="turn-slot">
+        <div className={`turn-marker ${showTurnMarker ? '' : 'invisible'}`} aria-hidden="true" />
       </div>
     </div>
   );
