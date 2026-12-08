@@ -11,6 +11,7 @@ import { useNaturalReveal } from '../../hooks/useNaturalReveal';
 import { computeTrueCount } from '../../engine/counting';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useStatsStore } from '../../store/statsStore';
+import { gradesWithCount } from '../../store/ruleChanges';
 import type { StrategyAdvice } from '../../strategy/advisor';
 import { getCorrectAction } from '../../strategy/advisor';
 import { buildStrategy } from '../../strategy/charts';
@@ -206,7 +207,7 @@ export default function GameTable({ onBackToMenu }: GameTableProps) {
 
     let tc: number | null = null;
     let rc: number | undefined;
-    if (rules.useDeviations && rules.showCount !== 'off') {
+    if (gradesWithCount(rules, s.weakDeal)) {
       rc = useCountStore.getState().runningCount;
       tc = computeTrueCount(rc, s.shoeSize, s.shoeSize - s.shoe.length);
     }
@@ -225,7 +226,8 @@ export default function GameTable({ onBackToMenu }: GameTableProps) {
     const key = decisionKey(s.playerHands, s.activeHandIndex);
     const alreadyRecorded = recordedDecisionRef.current === key;
     if (!alreadyRecorded) {
-      recordDecision(isCorrect);
+      const hand = s.playerHands[s.activeHandIndex];
+      recordDecision(isCorrect, advice, hand.cards.length !== 2 || hand.isSplit || !s.canDouble());
       if (!isCorrect) recordedDecisionRef.current = key;
     }
 

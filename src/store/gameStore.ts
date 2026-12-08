@@ -6,6 +6,8 @@ import { settleHand, calculatePayout, handStake } from '../engine/payout';
 import { describeOutcome } from '../engine/outcome';
 import type { RuleSet } from '../strategy/types';
 import { useCountStore } from './countStore';
+import { useStatsStore } from './statsStore';
+import { dealWeakSpot } from '../strategy/weakSpots';
 import { generate as generateDrill } from '../strategy/deviationDrill';
 import { computeTrueCount } from '../engine/counting';
 import type { Deviation } from '../strategy/deviations';
@@ -39,6 +41,8 @@ interface GameStore extends GameState {
 
   currentDeviation: Deviation | null;
   betSnapshotTC: number | null;
+  /** The current round was stacked with a weak spot, from a fresh shoe. */
+  weakDeal: boolean;
 
   // Helpers
   canHit: () => boolean;
@@ -116,6 +120,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   pendingNatural: null,
   currentDeviation: null,
   betSnapshotTC: null,
+  weakDeal: false,
 
   initGame: (rules) => {
     const drill = applyDrillSeed(rules);
@@ -178,6 +183,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
       shoe = freshShoe();
     }
 
+    // Weak Spots stacks a fresh shoe with a missed hand; with none missed it deals normally
+    const { spots } = useStatsStore.getState();
+    const drillWeak = rules.practiceMode === 'weak' && !rules.deviationsPracticeMode && Object.keys(spots).length > 0;
+    // A split or double you can't pay for would be graded as a different hand
+    const canCover = balance >= 2 * currentBet;
+    const weakDeal = drillWeak && canCover;
+    if (weakDeal) shoe = dealWeakSpot(freshShoe(), spots);
+
     let { playerCards, dealerCards, shoe: dealtShoe } = dealInitialCards(shoe);
 
     // Practice modes (hard/soft/splits) redeal from a fresh shoe until the hand matches.
@@ -226,8 +239,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
       // With a natural, cards deal normally (hole face down); GameTable then runs the reveal.
       phase: pendingNatural ? 'dealing' : 'player_turn',
       dealerHoleCardRevealed: false,
-      message: '',
+      message: drillWeak && !canCover ? 'Lower your bet to drill weak spots' : '',
       pendingNatural,
+      weakDeal,
     });
     // Count the 3 face-up cards; the hole card is counted when revealed.
     useCountStore.getState().updateCount([playerCards[0], playerCards[1], dealerCards[1]]);

@@ -5,6 +5,7 @@ import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch';
 import { Check, ChevronDown } from 'lucide-react';
 import { useSettingsStore } from '../../store/settingsStore';
+import { useStatsStore } from '../../store/statsStore';
 import { deckCountChange, deviationsChange, deviationsPracticeChange, showCountChange } from '../../store/ruleChanges';
 import type { RuleSet } from '../../strategy/types';
 
@@ -12,6 +13,12 @@ import type { RuleSet } from '../../strategy/types';
 export default function RuleSettings() {
   const { rules, setRules } = useSettingsStore();
   const drill = rules.deviationsPracticeMode;
+  const weakCount = useStatsStore(s => Object.keys(s.spots).length);
+  const weakHint = rules.practiceMode !== 'weak' ? undefined
+    : drill ? 'Paused during deviations practice.'
+    : weakCount === 0 ? 'Nothing missed yet, so all hands are dealt.'
+    : `Dealing the ${weakCount === 1 ? 'hand' : `${weakCount} hands`} you've missed.`
+      + (rules.useDeviations ? ' Graded on basic strategy, count ignored.' : '');
   const deckOptions = (drill ? [4, 6, 8] : [1, 2, 4, 6, 8])
     .map(n => ({ value: String(n), label: n === 1 ? '1 Deck' : `${n} Decks` }));
 
@@ -37,7 +44,9 @@ export default function RuleSettings() {
               { value: 'hard', label: 'Hard Totals Only' },
               { value: 'soft', label: 'Soft Totals Only' },
               { value: 'splits', label: 'Splits Only' },
+              { value: 'weak', label: 'Weak Spots' },
             ]}
+            hint={weakHint}
             onChange={v => setRules({ practiceMode: v as RuleSet['practiceMode'] })} />
           <SelectRow label="Wrong Move" value={rules.wrongMoveAction}
             items={[{ value: 'execute', label: 'Explain, then play' }, { value: 'block', label: 'Block until correct' }]}
@@ -100,15 +109,19 @@ function SwitchRow({ label, hint, checked, disabled, onChange }: {
   );
 }
 
-function SelectRow({ label, value, items, onChange }: {
+function SelectRow({ label, hint, value, items, onChange }: {
   label: string;
+  hint?: string;
   value: string;
   items: { value: string; label: string }[];
   onChange: (value: string) => void;
 }) {
   return (
     <Field className="setting-row">
-      <FieldLabel className="setting-label">{label}</FieldLabel>
+      <div className="setting-text">
+        <FieldLabel className="setting-label">{label}</FieldLabel>
+        {hint && <FieldDescription className="setting-hint">{hint}</FieldDescription>}
+      </div>
       <Select items={items} value={value} onValueChange={next => { if (typeof next === 'string') onChange(next); }}>
         <SelectTrigger className="select-trigger">
           <SelectValue />

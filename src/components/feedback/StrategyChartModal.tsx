@@ -4,6 +4,7 @@ import Modal, { ModalHeader } from '../shared/Modal';
 import { useState, useMemo } from 'react';
 import { buildStrategy } from '../../strategy/charts';
 import { getDeviations } from '../../strategy/deviations';
+import { useStatsStore } from '../../store/statsStore';
 import type { RuleSet, ChartAction } from '../../strategy/types';
 
 interface Props {
@@ -138,6 +139,15 @@ function formatIndex(threshold: number, direction: 'gte' | 'lte', usesRunningCou
   return `${threshold}${suffix}`;
 }
 
+/** Chart cells holding a missed hand. The "8−" and "17+" rows each stand for several hard totals. */
+function weakCells(keys: string[]): Set<string> {
+  return new Set(keys.map(key => {
+    const [handType, total, up] = key.split(':');
+    const row = handType === 'hard' ? Math.min(17, Math.max(8, Number(total))) : Number(total);
+    return `${handType}:${row}:${up}`;
+  }));
+}
+
 /** Check if a deviation produces a different resolved action than the base chart */
 function isEffectiveDeviation(dev: DeviationDisplay, baseAction: ChartAction, rules: RuleSet): boolean {
   return resolveAction(dev.action, rules) !== resolveAction(baseAction, rules);
@@ -148,6 +158,8 @@ export default function StrategyChartModal({ isOpen, onClose, rules }: Props) {
   const [showDeviations, setShowDeviations] = useState(false);
   const strategy = useMemo(() => buildStrategy(rules), [rules]);
   const deviationMap = useMemo(() => buildDeviationMap(rules), [rules]);
+  const spots = useStatsStore(s => s.spots);
+  const weak = weakCells(Object.keys(spots));
 
   const canShowDeviations = rules.numDecks >= 4;
   const deviationsOn = showDeviations && canShowDeviations;
@@ -201,8 +213,10 @@ export default function StrategyChartModal({ isOpen, onClose, rules }: Props) {
                       {DEALER_COLS.map(d => {
                         const rawAction = rowData[d];
                         if (rawAction === undefined) return <td key={d} />;
+                        const isWeak = weak.has(`${tab.id}:${row.key}:${d}`);
                         return (
-                          <td key={d}>
+                          <td key={d} data-weak={isWeak || undefined}>
+                            {isWeak && <span className="sr-only">Missed: </span>}
                             <ChartCell
                               rawAction={rawAction}
                               rules={rules}
@@ -231,6 +245,8 @@ export default function StrategyChartModal({ isOpen, onClose, rules }: Props) {
         {deviationsOn && (
           <li><span className="cell cell-key cell-dev" data-action="H">#</span>Deviation Index</li>
         )}
+        {/* Always rendered so the legend doesn't reflow once something is missed */}
+        <li className={weak.size ? '' : 'invisible'}><span className="cell cell-key cell-weak" />You've missed</li>
       </ul>
     </Modal>
   );
