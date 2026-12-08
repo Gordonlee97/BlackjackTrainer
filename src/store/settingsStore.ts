@@ -19,7 +19,7 @@ const RULE_VALIDATORS: Record<keyof RuleSet, (v: unknown) => boolean> = {
   surrenderAllowed: isBoolean,
   hitSplitAces: isBoolean,
   resplitAces: isBoolean,
-  practiceMode: oneOf(['all', 'hard', 'soft', 'splits']),
+  practiceMode: oneOf(['all', 'hard', 'soft', 'splits', 'weak']),
   wrongMoveAction: oneOf(['execute', 'block']),
   showHandTotals: isBoolean,
   soundVolume: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100,

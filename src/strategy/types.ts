@@ -19,7 +19,7 @@ export interface RuleSet {
   surrenderAllowed: boolean;
   hitSplitAces: boolean;
   resplitAces: boolean;
-  practiceMode: 'all' | 'hard' | 'soft' | 'splits';
+  practiceMode: 'all' | 'hard' | 'soft' | 'splits' | 'weak';
   wrongMoveAction: 'execute' | 'block';
   showHandTotals: boolean;
   soundVolume: number; // 0–100

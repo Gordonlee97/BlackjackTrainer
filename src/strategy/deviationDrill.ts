@@ -125,10 +125,11 @@ function dealerUpcardRank(dealerUpVal: number): Rank {
 
 function pickHardPair(total: number): [Rank, Rank] {
   // Decompose `total` into two non-Ace ranks (2..10). Retry until both are valid.
+  // Equal values are skipped: a pair is graded by the pairs chart, not as this hard total.
   for (let attempt = 0; attempt < 50; attempt++) {
     const a = randInt(2, Math.min(10, total - 2));
     const b = total - a;
-    if (b >= 2 && b <= 10) {
+    if (a !== b && b >= 2 && b <= 10) {
       return [pickRankForValue(a), pickRankForValue(b)];
     }
   }
@@ -155,7 +156,7 @@ function pickPairRanks(total: number): [Rank, Rank] {
   return [r, r];
 }
 
-export function buildForcedDeal(dev: Deviation): ForcedDeal {
+export function buildForcedDeal(dev: Pick<Deviation, 'handType' | 'playerTotal' | 'dealerUp'>): ForcedDeal {
   let r1: Rank, r2: Rank;
   switch (dev.handType) {
     case 'pairs':

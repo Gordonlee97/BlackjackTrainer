@@ -31,6 +31,14 @@ export function deviationsPracticeChange(on: boolean, rules: RuleSet): Partial<R
   };
 }
 
+/**
+ * Whether decisions are graded with count deviations. A stacked weak spot comes from a fresh
+ * shoe, so its count means nothing and basic strategy is what's being drilled.
+ */
+export function gradesWithCount(rules: RuleSet, weakDeal: boolean): boolean {
+  return rules.useDeviations && rules.showCount !== 'off' && !weakDeal;
+}
+
 /** Deviations can't be graded with the count hidden. */
 export function showCountChange(showCount: RuleSet['showCount']): Partial<RuleSet> {
   return showCount === 'off' ? { showCount, useDeviations: false } : { showCount };
